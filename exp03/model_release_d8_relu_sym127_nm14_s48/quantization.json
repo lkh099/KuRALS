@@ -1,0 +1,198 @@
+{
+ "scheme": "symmetric int8, no zero point (always 0)",
+ "weight_precision": "int8, per-channel; effective weight 2*w+1",
+ "activation_precision": "int8 signed, per-tensor (EMA observers frozen after quant_freeze_iters)",
+ "accumulator_precision": "int32 (replayed exactly in float64)",
+ "scale_bias_precision": "int16",
+ "mode": "QAT (fine-tuned from the best FP32 checkpoint)",
+ "clipping": "int8 saturation [-128,127]; truncating shifts bias_shift in [5,20], act_shift in [0,7]",
+ "input_scale": 1.0,
+ "output_scale": 0.12977807223796844,
+ "output_unsigned": false,
+ "per_layer": [
+  {
+   "name": "stem.dw",
+   "shift1": 12,
+   "shift2": 7,
+   "in_scale": 1.0,
+   "out_scale": 0.02819705195724964,
+   "act_name": "relu"
+  },
+  {
+   "name": "stem.pw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.05114368349313736,
+   "out_scale": 0.04649144038558006,
+   "act_name": "relu"
+  },
+  {
+   "name": "stageA.dw",
+   "shift1": 11,
+   "shift2": 7,
+   "in_scale": 0.08831293880939484,
+   "out_scale": 0.0505659356713295,
+   "act_name": "relu"
+  },
+  {
+   "name": "stageA.pw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.09423758834600449,
+   "out_scale": 0.07532840967178345,
+   "act_name": "relu"
+  },
+  {
+   "name": "down1.dw",
+   "shift1": 11,
+   "shift2": 7,
+   "in_scale": 0.14479415118694305,
+   "out_scale": 0.05342027172446251,
+   "act_name": "relu"
+  },
+  {
+   "name": "down1.pw",
+   "shift1": 14,
+   "shift2": 7,
+   "in_scale": 0.10428722947835922,
+   "out_scale": 0.0653613731265068,
+   "act_name": "relu"
+  },
+  {
+   "name": "down2.dw",
+   "shift1": 11,
+   "shift2": 7,
+   "in_scale": 0.12424498051404953,
+   "out_scale": 0.055749982595443726,
+   "act_name": "relu"
+  },
+  {
+   "name": "down2.pw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.10656188428401947,
+   "out_scale": 0.04074840247631073,
+   "act_name": "relu"
+  },
+  {
+   "name": "bott_c.dw",
+   "shift1": 12,
+   "shift2": 7,
+   "in_scale": 0.07717697322368622,
+   "out_scale": 0.05139660835266113,
+   "act_name": "relu"
+  },
+  {
+   "name": "bott_c.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.09995682537555695,
+   "out_scale": 0.07717697322368622,
+   "act_name": "linear"
+  },
+  {
+   "name": "bott_d1.dw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.07928422093391418,
+   "out_scale": 0.05195452645421028,
+   "act_name": "relu"
+  },
+  {
+   "name": "bott_d1.pw",
+   "shift1": 14,
+   "shift2": 7,
+   "in_scale": 0.0979849323630333,
+   "out_scale": 0.07928422093391418,
+   "act_name": "linear"
+  },
+  {
+   "name": "bott_d2.dw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.07993112504482269,
+   "out_scale": 0.03560648858547211,
+   "act_name": "relu"
+  },
+  {
+   "name": "bott_d2.pw",
+   "shift1": 14,
+   "shift2": 7,
+   "in_scale": 0.06660107523202896,
+   "out_scale": 0.07993112504482269,
+   "act_name": "linear"
+  },
+  {
+   "name": "upconv_b.dw",
+   "shift1": 14,
+   "shift2": 7,
+   "in_scale": 0.08065923303365707,
+   "out_scale": 0.0293936375528574,
+   "act_name": "relu"
+  },
+  {
+   "name": "upconv_b.pw",
+   "shift1": 14,
+   "shift2": 7,
+   "in_scale": 0.056596700102090836,
+   "out_scale": 0.03264142945408821,
+   "act_name": "relu"
+  },
+  {
+   "name": "refine_b.dw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.06133575364947319,
+   "out_scale": 0.043578919023275375,
+   "act_name": "relu"
+  },
+  {
+   "name": "refine_b.pw",
+   "shift1": 14,
+   "shift2": 7,
+   "in_scale": 0.08255933970212936,
+   "out_scale": 0.05468394234776497,
+   "act_name": "relu"
+  },
+  {
+   "name": "upconv_a.dw",
+   "shift1": 11,
+   "shift2": 7,
+   "in_scale": 0.10255207121372223,
+   "out_scale": 0.03270939737558365,
+   "act_name": "relu"
+  },
+  {
+   "name": "upconv_a.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.06095399335026741,
+   "out_scale": 0.07532840967178345,
+   "act_name": "relu"
+  },
+  {
+   "name": "dec_a.dw",
+   "shift1": 7,
+   "shift2": 7,
+   "in_scale": 0.14479415118694305,
+   "out_scale": 0.05631667375564575,
+   "act_name": "relu"
+  },
+  {
+   "name": "dec_a.pw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.11134613305330276,
+   "out_scale": 0.030793800950050354,
+   "act_name": "relu"
+  },
+  {
+   "name": "head_out",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.06037745997309685,
+   "out_scale": 0.12977807223796844,
+   "act_name": "linear"
+  }
+ ]
+}
