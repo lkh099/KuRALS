@@ -233,6 +233,15 @@ class QuantConvBNAct(nn.Module):
         self.in_observer = EMAObserver(edge_margin=in_edge_margin)
         self.out_observer = EMAObserver(percentile=out_percentile)
         self.quant_enabled = False
+        # Weight encoding (see WEIGHT_MODES). 'odd2w1' is the taped-out datapath (stored w ->
+        # w_eff = 2w+1, never zero); 'sym127' is symmetric int8 in [-127, 127] with a true zero
+        # (w_eff = w), required for N:M structured weight sparsity. Set via
+        # set_weight_mode(); it is a plain attribute (not in state_dict) so old checkpoints load.
+        self.weight_mode = 'odd2w1'
+        # Optional N:M structured-sparsity mask (1 = kept), same shape as conv.weight. None =
+        # dense. Registered as a buffer by enable_nm_mask() so it travels with the checkpoint.
+        self.nm = None
+        self.nm_mask = None
         # When set (e.g. 1.0 for the stem under the DSP 'dsp_log2_5p3' contract, where the NPU
         # consumes the DSP's int8 code directly), the input scale is this constant instead of
         # the observer's calibrated one.
@@ -241,6 +250,58 @@ class QuantConvBNAct(nn.Module):
     def freeze_observers(self):
         self.in_observer.freeze()
         self.out_observer.freeze()
+
+    def masked_weight(self):
+        return self.conv.weight if self.nm_mask is None else self.conv.weight * self.nm_mask
+
+    def enable_nm_mask(self, n, m):
+        """Register an all-ones N:M mask buffer (call BEFORE load_state_dict so a saved mask
+        loads into it). Groups = M consecutive input channels of one output channel at one
+        kernel tap (the reduction axis, aligned with the NPU's 8-channel interleave when M | 8)."""
+        cin = self.conv.in_channels // self.groups
+        assert self.groups == 1 and cin % m == 0, f'N:M needs a dense conv with Cin % {m} == 0'
+        self.nm = (int(n), int(m))
+        if 'nm_mask' in self._buffers:
+            del self._buffers['nm_mask']
+        elif 'nm_mask' in self.__dict__:
+            del self.__dict__['nm_mask']          # the plain `None` placeholder from __init__
+        self.register_buffer('nm_mask', torch.ones_like(self.conv.weight))
+
+    @torch.no_grad()
+    def compute_nm_mask(self):
+        """Magnitude N:M mask from the current weights: keep the N largest |w| of every group
+        of M consecutive input channels. BN folding scales each output channel uniformly, so
+        ranking raw weights == ranking folded weights."""
+        n, m = self.nm
+        w = self.conv.weight                                   # (O, I, kh, kw)
+        O, I, kh, kw = w.shape
+        g = w.abs().permute(0, 2, 3, 1).reshape(O, kh, kw, I // m, m)
+        idx = g.topk(n, dim=-1).indices
+        mask = torch.zeros_like(g).scatter_(-1, idx, 1.0)
+        self.nm_mask.copy_(mask.reshape(O, kh, kw, I).permute(0, 3, 1, 2))
+        self.conv.weight.mul_(self.nm_mask)
+
+    def _quant_weight(self, w_folded, hard):
+        """Per-output-channel weight fake-quant. Returns (w_q, w_scale, w_stored).
+        hard=True -> plain round/clamp (export); False -> STE versions (training)."""
+        rnd = torch.round if hard else ste_round
+        clp = torch.clamp if hard else ste_clamp
+        w_absmax = w_folded.detach().abs().amax(dim=(1, 2, 3)).clamp(min=1e-8)
+        if self.weight_mode == 'sym127':
+            w_scale = w_absmax / 127.0
+            w_stored = clp(rnd(w_folded / w_scale.view(-1, 1, 1, 1)), -127.0, 127.0)
+            w_q = w_stored
+            if self.nm_mask is not None:          # exact zeros survive rounding; re-assert anyway
+                w_q = w_q * self.nm_mask
+                w_stored = w_stored * self.nm_mask
+        elif self.weight_mode == 'odd2w1':
+            assert self.nm_mask is None, 'odd2w1 (w_eff = 2w+1) cannot represent a zero weight'
+            w_scale = w_absmax / 255.0
+            w_stored = clp(rnd((w_folded / w_scale.view(-1, 1, 1, 1) - 1.0) / 2.0), -128.0, 127.0)
+            w_q = 2.0 * w_stored + 1.0
+        else:
+            raise ValueError(self.weight_mode)
+        return w_q, w_scale, w_stored
 
     def _fold_bn(self):
         """Standard BN-folding: conv(x)*gamma/std + (beta - mean*gamma/std).
@@ -252,7 +313,9 @@ class QuantConvBNAct(nn.Module):
         mean = self.bn.running_mean
         std = torch.sqrt(self.bn.running_var + self.bn.eps)
         w_factor = gamma / std
-        w_folded = self.conv.weight * w_factor.view(-1, 1, 1, 1)
+        # A pruned weight stays exactly zero through folding: the BN factor is per output
+        # channel, so it scales a whole N:M group (which lies inside one output channel) uniformly.
+        w_folded = self.masked_weight() * w_factor.view(-1, 1, 1, 1)
         b_folded = beta - mean * w_factor
         return w_folded, b_folded
 
@@ -282,14 +345,10 @@ class QuantConvBNAct(nn.Module):
         stride, in_ch, out_ch.
         """
         w_folded, b_folded = self._fold_bn()
-        w_absmax = w_folded.abs().amax(dim=(1, 2, 3)).clamp(min=1e-8)
-        # Hardware weight datapath: the stored int8 byte w_stored is transformed to
-        # w_eff = 2*w_stored + 1 before it's ever multiplied against an activation --
-        # see forward()'s matching comment for the full derivation. Effective range is
-        # therefore the odd integers in [-255, 255] (never zero), not [-127, 127], so
-        # w_scale is calibrated against 255 (the achievable |w_eff| ceiling), not 127.
-        w_scale = w_absmax / 255.0
-        w_stored = torch.clamp(torch.round((w_folded / w_scale.view(-1, 1, 1, 1) - 1.0) / 2.0), -128, 127)
+        # Weight encoding per self.weight_mode -- see _quant_weight(). odd2w1: stored byte w,
+        # hardware multiplies by 2w+1 (odd, [-255, 255], never zero), w_scale = absmax/255.
+        # sym127: stored byte w IS the multiplier, [-127, 127] with a true zero, absmax/127.
+        _, w_scale, w_stored = self._quant_weight(w_folded, hard=True)
         w_int8 = w_stored.to(torch.int8)
 
         in_scale = self.fixed_in_scale if self.fixed_in_scale is not None else self.in_observer.scale(127.0)
@@ -325,11 +384,16 @@ class QuantConvBNAct(nn.Module):
             'stride': int(self.stride),
             'in_ch': int(self.conv.in_channels),
             'out_ch': int(self.conv.out_channels),
+            'weight_encoding': self.weight_mode,
+            'nm_sparsity': (f'{self.nm[0]}:{self.nm[1]}' if self.nm is not None else None),
         }
 
     def forward(self, x, out_scale_override=None):
         if not self.quant_enabled:
-            return self.act(self.bn(self.conv(x)))
+            if self.nm_mask is None:
+                return self.act(self.bn(self.conv(x)))
+            return self.act(self.bn(F.conv2d(x, self.masked_weight(), stride=self.stride,
+                                             padding=self.padding, groups=self.groups)))
 
         unsigned_out = (self.act_name == 'relu')
         out_qmin, out_qmax = (0.0, 255.0) if unsigned_out else (-128.0, 127.0)
@@ -352,10 +416,7 @@ class QuantConvBNAct(nn.Module):
         # the full signed-int8 range [-128, 127] (not [-127, 127] -- the old symmetric
         # weight range was specific to the old w_eff == w_stored convention). ----
         w_folded, b_folded = self._fold_bn()
-        w_absmax = w_folded.detach().abs().amax(dim=(1, 2, 3)).clamp(min=1e-8)
-        w_scale = w_absmax / 255.0
-        w_stored = ste_clamp(ste_round((w_folded / w_scale.view(-1, 1, 1, 1) - 1.0) / 2.0), -128.0, 127.0)
-        w_q = 2.0 * w_stored + 1.0
+        w_q, w_scale, _ = self._quant_weight(w_folded, hard=False)
 
         # ---- integer accumulator (simulated in float, exact) ----
         acc = F.conv2d(x_q, w_q, stride=self.stride, padding=self.padding, groups=self.groups)
@@ -545,3 +606,46 @@ class QuantMBConvBlock(nn.Module):
         summed = ste_clamp(summed, -256.0 * x_scale, 255.0 * x_scale)
         out = self.act_elt(summed)
         return ste_clamp(out, qmin, qmax)
+
+
+WEIGHT_MODES = ('odd2w1', 'sym127')
+
+
+def set_weight_mode(model, mode):
+    """Set the weight encoding on every QuantConvBNAct ('odd2w1' taped-out, 'sym127' true-zero)."""
+    assert mode in WEIGHT_MODES, mode
+    for m in model.modules():
+        if isinstance(m, QuantConvBNAct):
+            m.weight_mode = mode
+
+
+def nm_eligible(layer, m):
+    return (isinstance(layer, QuantConvBNAct) and layer.groups == 1
+            and (layer.conv.in_channels % m == 0))
+
+
+def enable_nm_sparsity(model, n, m):
+    """Register all-ones N:M mask buffers on every eligible conv (dense, Cin % M == 0).
+    Depthwise convs (one input channel per output) and Cin=1 layers stay dense.
+    Returns the list of masked layer names. Call before load_state_dict()."""
+    names = []
+    for name, layer in model.named_modules():
+        if nm_eligible(layer, m):
+            layer.enable_nm_mask(n, m)
+            names.append(name)
+    return names
+
+
+@torch.no_grad()
+def compute_nm_masks(model):
+    """Recompute every registered N:M mask from current weight magnitudes (one-shot pruning)."""
+    for layer in model.modules():
+        if isinstance(layer, QuantConvBNAct) and layer.nm_mask is not None:
+            layer.compute_nm_mask()
+
+
+@torch.no_grad()
+def nm_masks_are_trivial(model):
+    """True if every registered mask is all ones (i.e. freshly enabled, never pruned)."""
+    ms = [l.nm_mask for l in model.modules() if isinstance(l, QuantConvBNAct) and l.nm_mask is not None]
+    return bool(ms) and all(bool((m == 1).all()) for m in ms)

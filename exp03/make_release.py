@@ -111,7 +111,7 @@ sha = hashlib.sha256(bytes(wbuf) + bytes(sbuf) + bytes(bbuf)).hexdigest()
 json.dump(dict(model='kuralsnet_npu_seg', input_shape=[manifest['n_frames'], H, W], n_classes=manifest['n_classes'],
                stride=manifest['stride'], align=manifest['align'], final_upsample=manifest['final_upsample'],
                input_assembly=manifest['input_assembly'], layers=layers,
-               file_layout=dict(weights_int_bin='int8, per layer in `layers` order, OIHW as exported (stored byte w; hardware uses 2w+1)',
+               file_layout=dict(weights_int_bin='int8, per layer in `layers` order, OIHW as exported (stored byte w; per-layer weight_encoding: odd2w1 -> hardware multiplies by 2w+1, sym127 -> multiplies by w, true zero)',
                                 scales_bin='int16 little-endian, per output channel', biases_bin='int16 little-endian, per output channel')),
           open(f'{out}/architecture.json', 'w'), indent=1)
 json.dump(dict(scheme='symmetric int8, no zero point (always 0)', weight_precision='int8, per-channel; effective weight 2*w+1',

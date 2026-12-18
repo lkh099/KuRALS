@@ -88,7 +88,9 @@ def main():
                      stem_stride=cfg.get('stem_stride', None),
                      eltwise_act=cfg.get('eltwise_act', None),
                      width_mult=cfg.get('width_mult', 1.0),
-                     fixed_input_scale=1.0 if is_dsp_log(cfg.get('norm_type')) else None)
+                     fixed_input_scale=1.0 if is_dsp_log(cfg.get('norm_type')) else None,
+                     act=cfg.get('act', 'leaky'), weight_mode=cfg.get('weight_mode', 'odd2w1'),
+                     nm_sparsity=cfg.get('nm_sparsity'))
     elif cfg['model'] == 'npu_unet':
         net = NPUUNet(n_classes=data['cfg']['nb_classes'],
                       n_frames=data['cfg']['nb_input_channels'],
@@ -134,7 +136,20 @@ def main():
     
     if args.finetune:
         saved_model = torch.load(args.finetune, map_location=torch.device('cpu'))
-        net.load_state_dict(saved_model)
+        if getattr(net, 'nm_sparsity', None):
+            # A dense parent has no nm_mask buffers: allow exactly those keys to be missing,
+            # then prune once by magnitude. A sparse parent restores its own masks (no re-prune).
+            res = net.load_state_dict(saved_model, strict=False)
+            bad = [k for k in res.missing_keys if not k.endswith('nm_mask')] + list(res.unexpected_keys)
+            assert not bad, f'finetune checkpoint mismatch: {bad}'
+            from kurals.models.quant import compute_nm_masks, nm_masks_are_trivial
+            if nm_masks_are_trivial(net):
+                compute_nm_masks(net)
+                print(f'[nm] one-shot magnitude {net.nm_sparsity} pruning of {len(net.nm_layers)} layers: {net.nm_layers}')
+            else:
+                print(f'[nm] restored {net.nm_sparsity} masks from the finetune checkpoint')
+        else:
+            net.load_state_dict(saved_model)
 
     net_without_ddp = net
     if args.distributed:

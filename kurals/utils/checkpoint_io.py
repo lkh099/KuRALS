@@ -39,7 +39,9 @@ def load_segmentation_model(cfg, model_path, device, quant_mode='auto'):
                            stem_stride=cfg.get('stem_stride', None),
                            eltwise_act=cfg.get('eltwise_act', None),
                            width_mult=cfg.get('width_mult', 1.0),
-                           fixed_input_scale=1.0 if is_dsp_log(cfg.get('norm_type')) else None)
+                           fixed_input_scale=1.0 if is_dsp_log(cfg.get('norm_type')) else None,
+                           act=cfg.get('act', 'leaky'), weight_mode=cfg.get('weight_mode', 'odd2w1'),
+                           nm_sparsity=cfg.get('nm_sparsity'))
     checkpoint = torch.load(model_path, map_location=device)
     state_dict = checkpoint['net'] if isinstance(checkpoint, dict) and 'net' in checkpoint else checkpoint
     net.load_state_dict(state_dict)

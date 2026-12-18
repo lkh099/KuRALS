@@ -87,10 +87,20 @@ def main():
     parser.add_argument('manifest', help="export_int8.py's <out>.json")
     parser.add_argument('--out', required=True)
     parser.add_argument('--header', default=None, help='Optional comment block prepended to the file.')
+    parser.add_argument('--allow-sym127', action='store_true',
+                        help='emit even if weights use the sym127 (w_eff = w, true zero) encoding')
     args = parser.parse_args()
 
     with open(args.manifest, 'r') as fp:
         manifest = json.load(fp)
+    # The taped-out weight datapath decodes every stored byte as 2w+1 (batch_norm_quant_act.sv /
+    # int8_inference.py 'odd2w1'). A sym127 model (true-zero weights, N:M sparsity) computes
+    # different numbers on that RTL -- refuse rather than emit a cfg that silently mis-runs.
+    enc = {L.get('weight_encoding', 'odd2w1') for L in manifest['topology']}
+    if enc != {'odd2w1'} and not args.allow_sym127:
+        raise SystemExit(f'weight_encoding {sorted(enc)} is not the taped-out odd2w1 (2w+1) datapath; '
+                         'the existing RTL would mis-compute. Pass --allow-sym127 only for an RTL that '
+                         'multiplies by the stored byte directly (and skips zero weights for N:M).')
     body = manifest_to_cfg(manifest)
     if args.header:
         body = ''.join(f'# {line}\n' for line in args.header.splitlines()) + '\n' + body

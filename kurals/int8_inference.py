@@ -44,12 +44,20 @@ def conv_layer(x_float, arrays, layer_meta, out_scale_override=None):
     hard (exact hardware) path exactly, minus the STE/gradient machinery."""
     name = layer_meta['name']
     w_stored = torch.from_numpy(arrays[f'{name}.weight_int8'].astype(np.float64))
-    # Hardware weight datapath: the stored int8 byte is transformed to
-    # 2*w_stored + 1 before it's multiplied against the input -- see
-    # kurals/models/quant.py's QuantConvBNAct.forward()/export_int8() for the
-    # full derivation. Never zero, effective range is the odd integers in
-    # [-255, 255].
-    w = 2.0 * w_stored + 1.0
+    # Weight datapath, per layer (manifest field 'weight_encoding'; absent = legacy 'odd2w1'):
+    #   odd2w1: the stored int8 byte w is transformed to 2*w + 1 before the multiply
+    #           (taped-out RTL). Never zero; effective range = odd integers in [-255, 255].
+    #   sym127: the stored int8 byte IS the multiplier, symmetric [-127, 127], with a true
+    #           zero -- required for N:M structured sparsity (a pruned weight is 0 and its
+    #           multiply can be skipped). -128 is never produced by export.
+    enc = layer_meta.get('weight_encoding', 'odd2w1')
+    if enc == 'odd2w1':
+        w = 2.0 * w_stored + 1.0
+    elif enc == 'sym127':
+        assert w_stored.abs().max() <= 127, f'{name}: sym127 weight outside [-127, 127]'
+        w = w_stored
+    else:
+        raise ValueError(f'{name}: unknown weight_encoding {enc!r}')
     scale = torch.from_numpy(arrays[f'{name}.scale_int16'].astype(np.float64)).view(1, -1, 1, 1)
     bias = torch.from_numpy(arrays[f'{name}.bias_int16'].astype(np.float64)).view(1, -1, 1, 1)
 

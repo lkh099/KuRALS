@@ -98,7 +98,11 @@ def export_kuralsnet_npu_seg(net):
             'depthwise': d['depthwise'], 'groups': d['groups'],
             'kernel_size': d['kernel_size'], 'stride': d['stride'],
             'in_ch': d['in_ch'], 'out_ch': d['out_ch'],
+            'weight_encoding': d.get('weight_encoding', 'odd2w1'),
         }
+        if d.get('nm_sparsity'):
+            entry['nm_sparsity'] = d['nm_sparsity']
+            entry['nm_group_axis'] = 'input channel (M consecutive Cin per output channel per kernel tap)'
         entry.update(fusion)
         layers.append(entry)
         return d['out_scale']

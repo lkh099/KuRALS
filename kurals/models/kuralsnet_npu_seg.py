@@ -93,8 +93,17 @@ class KuRALSNetNPUSeg(nn.Module):
 
     def __init__(self, n_classes, n_frames, dataset_type='KuRALS_CW', bottleneck_ch=64, shallow_encoder=False,
                  bottleneck_kernel_size=5, dropout_rate=0, encoder_depth=None, stem_stride=None,
-                 eltwise_act=None, width_mult=1.0, fixed_input_scale=None):
+                 eltwise_act=None, width_mult=1.0, fixed_input_scale=None,
+                 act='leaky', weight_mode='odd2w1', nm_sparsity=None):
         super().__init__()
+        # act: hidden-layer activation for every conv block ('leaky' = every checkpoint before
+        # branch relu-sym127-nm-sparsity; 'relu' gives exact-zero activations the accelerator
+        # can skip). head_out stays linear; eltwise_act is independent (see below).
+        # weight_mode: 'odd2w1' (taped-out, w_eff = 2w+1) or 'sym127' (true zero, needed for N:M).
+        # nm_sparsity: None or 'N:M' (e.g. '2:4') -- masks registered on every dense conv with
+        # Cin % M == 0; depthwise and Cin=1 layers stay dense. Masks are buffers, so a pruned
+        # checkpoint restores its pattern on load; an all-ones mask means "not pruned yet".
+        assert act in ('leaky', 'relu'), act
         # width_mult scales every channel count uniformly (rounded to a multiple of 8, min 8),
         # for the Exp03 width search. 1.0 reproduces the original architecture exactly.
         def _w(c):
@@ -130,9 +139,9 @@ class KuRALSNetNPUSeg(nn.Module):
         self.bott_dropout = nn.Dropout2d(p=dropout_rate)
 
         # --- Encoder: identical to KuRALSNetNPU (kuralsnet_npu.py) ---
-        self.stem = DepthwiseSeparableBlock(n_frames, _w(16), act='leaky', stride=self.stem_stride)  # /1 -> /2 (or /1 -> /1)
+        self.stem = DepthwiseSeparableBlock(n_frames, _w(16), act=act, stride=self.stem_stride)  # /1 -> /2 (or /1 -> /1)
         self.stem.dw.fixed_in_scale = fixed_input_scale  # 1.0 under the DSP log-code contract
-        self.stageA = DepthwiseSeparableBlock(_w(16), _w(32), act='leaky')                # /2 -> Skip (32ch)
+        self.stageA = DepthwiseSeparableBlock(_w(16), _w(32), act=act)                # /2 -> Skip (32ch)
 
         # encoder_depth=0 also drops down1's stride (/2 -> /2 instead of /2 -> /4) -- for
         # inputs tiny enough that even /4 leaves too little spatial extent (e.g. the SoC
@@ -143,12 +152,12 @@ class KuRALSNetNPUSeg(nn.Module):
         # before stageA.pw, and down1/down2 both come after that -- see CLAUDE.md's "Row-reuse
         # vs frame-reuse grouping"), where a strided depthwise conv is illegal. See
         # QuantDepthwiseSeparableBlock's docstring.
-        self.down1 = DepthwiseSeparableBlock(_w(32), _w(64), act='leaky', stride=2 if self.encoder_depth >= 1 else 1,
+        self.down1 = DepthwiseSeparableBlock(_w(32), _w(64), act=act, stride=2 if self.encoder_depth >= 1 else 1,
                                               downsample='maxpool' if self.encoder_depth >= 1 else 'stride')  # /2 -> /4
         # encoder_depth<=1 drops this stage's stride (/4 -> /4 instead of /4 -> /8) --
         # for inputs already tiny enough that /8 leaves near-zero bottleneck spatial extent
         # (e.g. an 8-wide axis -> 1 at /8). upconv_b's upsample is dropped to match (below).
-        self.down2 = DepthwiseSeparableBlock(_w(64), bc, act='leaky', stride=2 if self.encoder_depth >= 2 else 1,
+        self.down2 = DepthwiseSeparableBlock(_w(64), bc, act=act, stride=2 if self.encoder_depth >= 2 else 1,
                                               downsample='maxpool' if self.encoder_depth >= 2 else 'stride')
 
         # --- Bottleneck: identical to KuRALSNetNPU when bottleneck_ch=64, bottleneck_kernel_size=5 ---
@@ -161,16 +170,16 @@ class KuRALSNetNPUSeg(nn.Module):
         # every checkpoint trained so far, which export_int8.py will refuse to export --
         # see CLAUDE.md's "Eltwise-add activation" section.
         ea = eltwise_act
-        self.bott_c = ResidualDWSeparableBlock(bc, act='leaky', dw_kernel_size=bk, eltwise_act=ea)
-        self.bott_d1 = ResidualDWSeparableBlock(bc, act='leaky', dw_kernel_size=bk, eltwise_act=ea)
-        self.bott_d2 = ResidualDWSeparableBlock(bc, act='leaky', dw_kernel_size=bk, eltwise_act=ea)  # -> P_deep
+        self.bott_c = ResidualDWSeparableBlock(bc, act=act, dw_kernel_size=bk, eltwise_act=ea)
+        self.bott_d1 = ResidualDWSeparableBlock(bc, act=act, dw_kernel_size=bk, eltwise_act=ea)
+        self.bott_d2 = ResidualDWSeparableBlock(bc, act=act, dw_kernel_size=bk, eltwise_act=ea)  # -> P_deep
 
         # --- Decoder: identical to KuRALSNetNPU through dec_a (/2, 24ch) ---
-        self.upconv_b = DepthwiseSeparableBlock(bc, _w(32), act='leaky')   # /8 -> /4 (fused upsample), no concat -- plain conv, no upsample, if shallow_encoder
-        self.refine_b = DepthwiseSeparableBlock(_w(32), _w(32), act='leaky')   # /4, plain refine
+        self.upconv_b = DepthwiseSeparableBlock(bc, _w(32), act=act)   # /8 -> /4 (fused upsample), no concat -- plain conv, no upsample, if shallow_encoder
+        self.refine_b = DepthwiseSeparableBlock(_w(32), _w(32), act=act)   # /4, plain refine
 
-        self.upconv_a = DepthwiseSeparableBlock(_w(32), _w(32), act='leaky')   # /4 -> /2 (fused upsample)
-        self.dec_a = DepthwiseSeparableBlock(_w(32) + _w(32), _w(24), act='leaky')  # concat w/ Skip -> /2
+        self.upconv_a = DepthwiseSeparableBlock(_w(32), _w(32), act=act)   # /4 -> /2 (fused upsample)
+        self.dec_a = DepthwiseSeparableBlock(_w(32) + _w(32), _w(24), act=act)  # concat w/ Skip -> /2
 
         # Segmentation head: n_classes raw logits (background included), plain
         # linear 1x1 conv -- decoded with argmax off-NPU, matching kuralsnet.py's
@@ -180,6 +189,17 @@ class KuRALSNetNPUSeg(nn.Module):
         # hop -- a real /2->/1 conv hop was tried and reverted after it failed
         # to beat this /2 formulation's own numbers (see module docstring).
         self.head_out = ConvBNAct(_w(24), self.n_classes, kernel_size=1, stride=1, act='linear')
+
+        from kurals.models.quant import set_weight_mode, enable_nm_sparsity
+        self.act_name = act
+        self.weight_mode = weight_mode
+        set_weight_mode(self, weight_mode)
+        self.nm_sparsity = nm_sparsity
+        self.nm_layers = []
+        if nm_sparsity:
+            assert weight_mode == 'sym127', 'N:M sparsity needs a true-zero weight encoding (sym127)'
+            nn_, mm_ = (int(v) for v in nm_sparsity.split(':'))
+            self.nm_layers = enable_nm_sparsity(self, nn_, mm_)
 
     @staticmethod
     def output_hw(h, w):
