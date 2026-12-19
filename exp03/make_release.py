@@ -38,6 +38,8 @@ ap.add_argument('--dataset-root', default=None, help='override the dataset root 
 # capacity and stays the default; the fixed-1.0x resolution study (exp03/resolution_fixed_w1.py)
 # passes the capacity its own resolution actually requires, because there the bank size is an
 # output of the experiment rather than a constraint on it.
+ap.add_argument('--as-saved', action='store_true', help='keep the checkpoint\'s own activation scales instead of re-calibrating on Train frames '
+                '(checkpoints trained before the observer fix may carry scales calibrated on test frames)')
 ap.add_argument('--buf-size', type=lambda v: int(v, 0), default=0x8000)
 a = ap.parse_args()
 
@@ -81,6 +83,16 @@ res = glob.glob(f'{run_dir}/logs/*/*/*/results')[0]
 ckpt = f'{res}/val_doppler_model.pt'
 cfg['dataset'], cfg['nb_classes'] = 'KuRALS_CW', 4
 net, _ = load_segmentation_model(cfg, ckpt, torch.device('cpu'), quant_mode='on')
+if not a.as_saved:
+    from kurals.models.quant import recalibrate_observers
+    _x = []
+    for _name, _seq in DataLoader(SequenceDataset(KuRALS_CW().get('Train')), batch_size=1, shuffle=False, num_workers=0):
+        _ds = KuRALSDataset(_seq, cfg.get('annot_type', 'dense'), Paths().get()['KuRALS_CW'] / _name[0], cfg['process_signal'], cfg['nb_input_channels'], None, False)
+        _x += [to_natural_doppler(normalize(f['rd_matrix'].float(), 'KuRALS_CW', 'range_doppler', norm_type=cfg['norm_type']), cfg['norm_type'])
+               for f in DataLoader(_ds, shuffle=False, batch_size=1, num_workers=0)]
+    _x = torch.cat(_x).double(); _x = _x[torch.randperm(len(_x), generator=torch.Generator().manual_seed(0))]
+    recalibrate_observers(net.double(), _x.split(6)); net.float()
+    print(f'activation scales re-calibrated on {len(_x)} Train frames')
 arrays, manifest = export_kuralsnet_npu_seg(net)
 topo = manifest['topology']
 
@@ -202,7 +214,7 @@ if len(_cands) == 1:
 else:
     fp32_tag = f'UNRESOLVED ({len(_cands)} candidates for {_stem}_lr*_s{_seed})'
     print('WARNING: fp32_reference_tag', fp32_tag)
-metrics = dict(checkpoint=os.path.relpath(ckpt, ROOT), run=a.run, seed=cfg['torch_seed'], best_val_epoch=json.load(open(f'{res}/val_doppler_results.json'))['epoch'],
+metrics = dict(activation_calibration='as saved by the trainer' if a.as_saved else 'Train frames only (recalibrate_observers)', checkpoint=os.path.relpath(ckpt, ROOT), run=a.run, seed=cfg['torch_seed'], best_val_epoch=json.load(open(f'{res}/val_doppler_results.json'))['epoch'],
                selection_rule='best validation mIoU among final seeds 43/44/45 of the frozen configuration; test evaluated once',
                qat_float_sim=dict(test_miou=float(miou_sim), test_iou_by_class=[float(v) for v in iou_sim]),
                exact_integer_replay=dict(test_miou=float(miou_int), test_iou_by_class=[float(v) for v in iou_int],

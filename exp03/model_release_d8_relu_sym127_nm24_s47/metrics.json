@@ -1,24 +1,25 @@
 {
+ "activation_calibration": "Train frames only (recalibrate_observers)",
  "checkpoint": "runs/SC_relu_nm24_qat_s47/logs/KuRALS_CW/kuralsnet_npu_seg/kuralsnet_npu_seg_e100_lr0.0001_s47_0_2026-12-18-16:40:24/results/val_doppler_model.pt",
  "run": "SC_relu_nm24_qat_s47",
  "seed": 47,
  "best_val_epoch": 47,
  "selection_rule": "best validation mIoU among final seeds 43/44/45 of the frozen configuration; test evaluated once",
  "qat_float_sim": {
-  "test_miou": 0.5640951597555012,
+  "test_miou": 0.5580420623261604,
   "test_iou_by_class": [
-   0.9987771708922206,
-   0.6936936936936937,
-   0.42105263157894735,
+   0.9988142087437283,
+   0.6743119266055045,
+   0.4161849710982659,
    0.14285714285714285
   ]
  },
  "exact_integer_replay": {
-  "test_miou": 0.5640951597555012,
+  "test_miou": 0.5580420623261604,
   "test_iou_by_class": [
-   0.9987771708922206,
-   0.6936936936936937,
-   0.42105263157894735,
+   0.9988142087437283,
+   0.6743119266055045,
+   0.4161849710982659,
    0.14285714285714285
   ],
   "pixel_agreement_with_qat_sim": 1.0
@@ -60,5 +61,5 @@
   "fits": true
  },
  "fp32_reference_tag": "UNRESOLVED (0 candidates for SC_relu_nm24_qat_s47_lr*_s47)",
- "weights_sha256": "496d23f0587628f38400e074a72cc260022a1592b45d1036e8efe24ebec123a1"
+ "weights_sha256": "9546a191bd6f7c11cf0529e1d5718b36b36413d6eff6861f6865f4b279406d28"
 }

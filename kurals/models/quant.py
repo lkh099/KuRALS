@@ -123,7 +123,10 @@ class EMAObserver(nn.Module):
 
     @torch.no_grad()
     def observe(self, x):
-        if self.frozen:
+        # Training mode only. Observers used to update during validation/test passes as well, and
+        # the trainer saves its checkpoint after the test pass, so checkpoints saved before the
+        # freeze carried activation scales calibrated on test frames.
+        if self.frozen or not self.training:
             return
         if self.edge_margin is not None:
             m = self.edge_margin
@@ -649,3 +652,21 @@ def nm_masks_are_trivial(model):
     """True if every registered mask is all ones (i.e. freshly enabled, never pruned)."""
     ms = [l.nm_mask for l in model.modules() if isinstance(l, QuantConvBNAct) and l.nm_mask is not None]
     return bool(ms) and all(bool((m == 1).all()) for m in ms)
+
+
+@torch.no_grad()
+def recalibrate_observers(model, batches):
+    """Discard every observer's range, re-estimate it from `batches` (TRAIN frames only), freeze.
+    One pass with the training-time EMA. The score of a given draw depends on frame order
+    (R64-D8 test mIoU sd 0.01-0.03), so average several orders when comparing models.
+    Weights and BatchNorm statistics are untouched; the model is left in eval mode."""
+    model.eval()
+    obs = [m for m in model.modules() if isinstance(m, EMAObserver)]
+    for m in obs:
+        m.frozen = False
+        m.running_absmax.zero_(); m.initialized.fill_(False)
+        m.train()
+    for x in batches:
+        model(x)
+    for m in obs:
+        m.eval(); m.freeze()

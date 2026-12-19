@@ -1,25 +1,26 @@
 {
+ "activation_calibration": "Train frames only (recalibrate_observers)",
  "checkpoint": "runs/SC_relu_dense_qat_s48/logs/KuRALS_CW/kuralsnet_npu_seg/kuralsnet_npu_seg_e100_lr0.0001_s48_0_2026-12-18-15:23:09/results/val_doppler_model.pt",
  "run": "SC_relu_dense_qat_s48",
  "seed": 48,
  "best_val_epoch": 4,
  "selection_rule": "best validation mIoU among final seeds 43/44/45 of the frozen configuration; test evaluated once",
  "qat_float_sim": {
-  "test_miou": 0.5819348417409249,
+  "test_miou": 0.5845306068151006,
   "test_iou_by_class": [
-   0.998910538134871,
-   0.6621621621621622,
-   0.4444444444444444,
-   0.2222222222222222
+   0.9988882959800782,
+   0.6622222222222223,
+   0.44171779141104295,
+   0.23529411764705882
   ]
  },
  "exact_integer_replay": {
-  "test_miou": 0.5819348417409249,
+  "test_miou": 0.5845306068151006,
   "test_iou_by_class": [
-   0.998910538134871,
-   0.6621621621621622,
-   0.4444444444444444,
-   0.2222222222222222
+   0.9988882959800782,
+   0.6622222222222223,
+   0.44171779141104295,
+   0.23529411764705882
   ],
   "pixel_agreement_with_qat_sim": 1.0
  },
@@ -60,5 +61,5 @@
   "fits": true
  },
  "fp32_reference_tag": "UNRESOLVED (0 candidates for SC_relu_dense_qat_s48_lr*_s48)",
- "weights_sha256": "6190fd5015d486fca492f6e02f41eb0289cd45bf1f6011be63c7fbb914abab08"
+ "weights_sha256": "61c1199b27f69570ca92d7e5f8f3bdf3b0e1027864a2995a6e0aeee4878b89a9"
 }

@@ -3,48 +3,48 @@
 Branch `relu-sym127-nm-sparsity`, seeds 46/47/48, legacy within-recording split (test frames sit next
 to training frames of the same recording, so this is not a held-out-recording result).
 
-## Read first: test frames leak into the saved activation scales
-`EMAObserver` keeps updating in eval mode until `quant_freeze_iters` (iteration 24000, about epoch 70),
-and `learners/model.py` saves the checkpoint after its validation and then its test pass. Every QAT
-checkpoint whose best epoch is earlier (16 of these 18, **including the deployed
-`model_release_d8_w1.0_s1`, epoch 29**) therefore has activation scales calibrated on test frames.
-Weights are never trained on test data. It is also why trainer-reported mIoU differs from the replay.
+## Calibration: what was wrong, and that it did not matter
+Until this commit `EMAObserver` also updated during the trainer's validation and test passes, and the
+checkpoint was written after the test pass, so QAT checkpoints saved before `quant_freeze_iters`
+(about epoch 70; 16 of these 18) carry activation scales calibrated on test frames. Weights never
+trained on test data. Fixed in `quant.py` (observers move in training mode only); `make_release.py`
+now re-calibrates on Train frames, and every package of this study is exported that way.
 
-The table below re-calibrates each checkpoint on shuffled **training** frames, freezes, and
-re-evaluates (`exp03/eval_recalibrated.py`). The int8 packages in this branch are exported **as
-saved**, so their own `metrics.json` carries the leak. The trainer itself is not changed here.
-Epoch selection still used the trainer's (observer-contaminated) validation score.
+Re-scoring all 96 QAT runs of Exp03 with train-only scales changes test mIoU by -0.0002 on average
+(sd 0.016, `qat_calibration_recheck.md`): **the leak added noise, not bias.**
 
-## Results, leak-free calibration (mean ± sd over 3 seeds, deltas paired by seed 46/47/48)
-| variant | val mIoU | test mIoU | UAV IoU (test) | test mIoU vs leaky 2w+1 | test mIoU vs ReLU dense |
-|---|---|---|---|---|---|
-| leaky, 2w+1 (deployed recipe) | 0.570 ± 0.016 | 0.611 ± 0.058 | 0.709 ± 0.021 | - | |
-| leaky, sym127 | 0.576 ± 0.018 | 0.616 ± 0.063 | 0.716 ± 0.018 | +0.005 (+0.023 / -0.045 / +0.037) | |
-| ReLU, sym127, dense | 0.569 ± 0.017 | 0.579 ± 0.073 | 0.672 ± 0.023 | -0.032 (+0.105 / -0.136 / -0.064) | - |
-| ReLU 1:2 | 0.575 ± 0.029 | 0.598 ± 0.052 | 0.665 ± 0.012 | -0.013 (+0.093 / -0.100 / -0.030) | +0.019 (-0.012 / +0.036 / +0.034) |
-| ReLU 2:4 | 0.580 ± 0.006 | 0.582 ± 0.036 | 0.678 ± 0.006 | -0.029 (+0.079 / -0.080 / -0.087) | +0.003 (-0.025 / +0.056 / -0.023) |
-| ReLU 1:4 | 0.566 ± 0.008 | 0.562 ± 0.051 | 0.664 ± 0.030 | -0.049 (+0.077 / -0.112 / -0.111) | -0.017 (-0.028 / +0.024 / -0.047) |
+A larger effect showed up on the way: re-ordering the *same* Train frames moves a single checkpoint's
+test mIoU by sd 0.004-0.020. Scores below therefore average 8 calibration orders per
+checkpoint; each package is one draw (order 0), so its own `metrics.json` differs a little.
 
-The deployed seed-48 model scores 0.649 this way, versus 0.683 as saved.
+## Accuracy (mean ± sd over 3 seeds; deltas paired by seed 46/47/48)
+| variant | val mIoU | test mIoU | UAV IoU test | UAV IoU val | test mIoU vs 2w+1 | test mIoU vs ReLU dense | UAV test vs leaky sym127 | UAV val vs leaky sym127 | calibration-order sd (mIoU / UAV) |
+|---|---|---|---|---|---|---|---|---|---|
+| leaky, 2w+1 (deployed recipe) | 0.570 ± 0.019 | 0.628 ± 0.052 | 0.702 ± 0.007 | 0.745 ± 0.052 | +0.000 (+0.000 / +0.000 / +0.000) | +0.048 (-0.081 / +0.138 / +0.088) | -0.010 (+0.001 / -0.017 / -0.014) | -0.009 (-0.018 / -0.015 / +0.004) | 0.020 / 0.015 |
+| leaky, sym127 | 0.576 ± 0.019 | 0.617 ± 0.061 | 0.711 ± 0.015 | 0.754 ± 0.042 | -0.011 (+0.003 / -0.052 / +0.015) | +0.037 (-0.078 / +0.086 / +0.103) | +0.000 (+0.000 / +0.000 / +0.000) | +0.000 (+0.000 / +0.000 / +0.000) | 0.015 / 0.012 |
+| ReLU, sym127, dense | 0.573 ± 0.014 | 0.580 ± 0.073 | 0.676 ± 0.013 | 0.755 ± 0.029 | -0.048 (+0.081 / -0.138 / -0.088) | +0.000 (+0.000 / +0.000 / +0.000) | -0.035 (-0.022 / -0.026 / -0.057) | +0.000 (+0.027 / +0.048 / -0.074) | 0.004 / 0.010 |
+| ReLU 1:2 | 0.573 ± 0.028 | 0.602 ± 0.052 | 0.674 ± 0.016 | 0.765 ± 0.029 | -0.026 (+0.065 / -0.100 / -0.041) | +0.023 (-0.016 / +0.038 / +0.047) | -0.037 (-0.012 / -0.062 / -0.038) | +0.010 (+0.044 / +0.026 / -0.039) | 0.013 / 0.009 |
+| ReLU 2:4 | 0.579 ± 0.005 | 0.584 ± 0.039 | 0.682 ± 0.010 | 0.734 ± 0.043 | -0.044 (+0.059 / -0.084 / -0.106) | +0.005 (-0.022 / +0.054 / -0.018) | -0.029 (-0.014 / -0.043 / -0.030) | -0.020 (+0.030 / -0.016 / -0.074) | 0.007 / 0.010 |
+| ReLU 1:4 | 0.569 ± 0.010 | 0.566 ± 0.049 | 0.674 ± 0.029 | 0.738 ± 0.022 | -0.062 (+0.053 / -0.108 / -0.130) | -0.013 (-0.028 / +0.030 / -0.042) | -0.037 (-0.027 / -0.068 / -0.017) | -0.016 (+0.008 / +0.025 / -0.080) | 0.007 / 0.012 |
 
-## Sparsity (int8 replay of the exported packages, 3-seed mean)
+## Sparsity (int8 replay of the train-calibrated packages, 3-seed mean)
 | variant | zero weights | weight bytes, N:M packed | zero activations: element / 8-ch group | MACs: skip zero W | skip zero A | both |
 |---|---|---|---|---|---|---|
-| leaky, sym127 | 0.8 % | 29,161 | 16.5 % / 0.1 % | 0.99x | 0.81x | 0.81x |
-| ReLU dense | 0.7 % | 29,161 | 49.4 % / 1.6 % | 0.99x | 0.47x | 0.46x |
-| ReLU 1:2 | 42 % | 18,367 | 49.1 % / 1.4 % | 0.59x | 0.47x | 0.28x |
-| ReLU 2:4 | 42 % | 19,909 | 49.2 % / 1.5 % | 0.59x | 0.47x | 0.29x |
-| ReLU 1:4 | 64 % | 12,199 | 49.4 % / 1.6 % | 0.38x | 0.46x | 0.19x |
+| leaky, sym127 | 0.8 % | 29,161 | 17.7 % / 0.1 % | 0.99x | 0.80x | 0.80x |
+| ReLU dense | 0.7 % | 29,161 | 49.5 % / 1.7 % | 0.99x | 0.47x | 0.46x |
+| ReLU 1:2 | 42 % | 18,367 | 49.4 % / 1.5 % | 0.59x | 0.46x | 0.28x |
+| ReLU 2:4 | 42 % | 19,909 | 49.4 % / 1.6 % | 0.59x | 0.46x | 0.28x |
+| ReLU 1:4 | 64 % | 12,199 | 49.7 % / 1.7 % | 0.38x | 0.46x | 0.19x |
 
-## Reading (n = 3, so these are directions, not significance claims)
-1. **sym127 vs 2w+1: no measurable cost** (val +0.006, test +0.005, UAV +0.007).
-2. **ReLU vs leaky: UAV IoU on test is lower in all 3 seeds** (-0.044 / -0.035 / -0.052 vs leaky
-   sym127), and every N:M variant is below leaky in every seed. On the validation split the UAV
-   difference has mixed signs, and 4-class mIoU does not resolve it.
-3. **N:M on top of ReLU: no resolved loss** for 1:2 and 2:4; 1:4 has the lowest mean (-0.017 test).
-   2:4 varies least between seeds. 1:2 and 2:4 have the same MACs; 1:2 needs less index metadata.
-4. ReLU zeros are scattered: about half of the elements, under 2 % of aligned 8-channel groups.
-   The activation-skip savings need per-element gating.
+## Reading (n = 3: directions, not significance claims)
+1. **sym127 vs 2w+1: no measurable cost** (val +0.006, test -0.011 with mixed signs, UAV +0.010).
+2. **ReLU vs leaky: not resolved.** Test UAV IoU is lower in all 3 seeds for every ReLU variant
+   (mean -0.03 to -0.04), but the validation split shows no such loss (dense ReLU +0.000, mixed signs).
+   4-class mIoU signs disagree between seeds.
+3. **N:M on top of ReLU: no resolved loss** for 1:2 and 2:4; 1:4 has the lowest mean (-0.013 test).
+   1:2 and 2:4 need the same MACs; 1:2 needs less index metadata, 2:4 varies least between seeds.
+4. ReLU zeros are scattered: half of the elements, under 2 % of aligned 8-channel groups, so the
+   activation-skip savings need per-element gating.
 
 ## Caveats
 - 4-class mIoU is dominated by class 3, which has **12 labelled pixels in test** and 18 in val.
@@ -57,4 +57,4 @@ sym127: per-output-channel symmetric int8, w_eff = w, [-127, 127]. ReLU on every
 and the residual pw before the add stay linear. N:M: groups of M consecutive input channels on the 11
 pointwise convs from stageA.pw to head_out; stem and depthwise dense. Dense ReLU FP32 from scratch (200 ep)
 -> one-shot magnitude prune + FP32 fine-tune (100 ep) -> QAT (100 ep). Driver: `exp03/sparsity_relu_sym127.py`.
-Data: `sparsity_relu_sym127_{recal,eval,runs}.json`.
+Data: `qat_calibration_recheck.json`, `sparsity_relu_sym127_{eval,runs}.json`; table: `exp03/summarize_sparsity.py`.

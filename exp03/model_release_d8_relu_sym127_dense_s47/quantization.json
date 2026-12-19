@@ -7,7 +7,7 @@
  "mode": "QAT (fine-tuned from the best FP32 checkpoint)",
  "clipping": "int8 saturation [-128,127]; truncating shifts bias_shift in [5,20], act_shift in [0,7]",
  "input_scale": 1.0,
- "output_scale": 0.16239753365516663,
+ "output_scale": 0.33659130334854126,
  "output_unsigned": false,
  "per_layer": [
   {
@@ -15,183 +15,183 @@
    "shift1": 12,
    "shift2": 7,
    "in_scale": 1.0,
-   "out_scale": 0.0065298788249492645,
+   "out_scale": 0.009236413054168224,
    "act_name": "relu"
   },
   {
    "name": "stem.pw",
    "shift1": 13,
    "shift2": 7,
-   "in_scale": 0.012535929679870605,
-   "out_scale": 0.03208455815911293,
+   "in_scale": 0.0166286900639534,
+   "out_scale": 0.044343773275613785,
    "act_name": "relu"
   },
   {
    "name": "stageA.dw",
    "shift1": 13,
    "shift2": 7,
-   "in_scale": 0.06262865662574768,
-   "out_scale": 0.04001942649483681,
+   "in_scale": 0.08447559922933578,
+   "out_scale": 0.05849620699882507,
    "act_name": "relu"
   },
   {
    "name": "stageA.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.076722651720047,
-   "out_scale": 0.04394536465406418,
+   "in_scale": 0.1096823513507843,
+   "out_scale": 0.05785903334617615,
    "act_name": "relu"
   },
   {
    "name": "down1.dw",
    "shift1": 9,
    "shift2": 7,
-   "in_scale": 0.08522719144821167,
-   "out_scale": 0.05045459046959877,
+   "in_scale": 0.11060437560081482,
+   "out_scale": 0.06130106747150421,
    "act_name": "relu"
   },
   {
    "name": "down1.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.09901919215917587,
-   "out_scale": 0.035422101616859436,
+   "in_scale": 0.11666750907897949,
+   "out_scale": 0.04245789721608162,
    "act_name": "relu"
   },
   {
    "name": "down2.dw",
    "shift1": 12,
    "shift2": 7,
-   "in_scale": 0.06849672645330429,
-   "out_scale": 0.0458468534052372,
+   "in_scale": 0.08080743253231049,
+   "out_scale": 0.05240928381681442,
    "act_name": "relu"
   },
   {
    "name": "down2.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.09083165228366852,
-   "out_scale": 0.0450669527053833,
+   "in_scale": 0.09937471151351929,
+   "out_scale": 0.054434437304735184,
    "act_name": "relu"
   },
   {
    "name": "bott_c.dw",
    "shift1": 13,
    "shift2": 7,
-   "in_scale": 0.08725758641958237,
-   "out_scale": 0.06708025187253952,
+   "in_scale": 0.10362041741609573,
+   "out_scale": 0.07029551267623901,
    "act_name": "relu"
   },
   {
    "name": "bott_c.pw",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.1322411149740219,
-   "out_scale": 0.08725758641958237,
+   "in_scale": 0.13523663580417633,
+   "out_scale": 0.10362041741609573,
    "act_name": "linear"
   },
   {
    "name": "bott_d1.dw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.08911335468292236,
-   "out_scale": 0.06814352422952652,
+   "in_scale": 0.10301759093999863,
+   "out_scale": 0.07343883812427521,
    "act_name": "relu"
   },
   {
    "name": "bott_d1.pw",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.133491650223732,
-   "out_scale": 0.08911335468292236,
+   "in_scale": 0.1444069892168045,
+   "out_scale": 0.10301759093999863,
    "act_name": "linear"
   },
   {
    "name": "bott_d2.dw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.0908379927277565,
-   "out_scale": 0.04966312646865845,
+   "in_scale": 0.10274123400449753,
+   "out_scale": 0.05622662231326103,
    "act_name": "relu"
   },
   {
    "name": "bott_d2.pw",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.09892115741968155,
-   "out_scale": 0.0908379927277565,
+   "in_scale": 0.11247387528419495,
+   "out_scale": 0.10274123400449753,
    "act_name": "linear"
   },
   {
    "name": "upconv_b.dw",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.0919157862663269,
-   "out_scale": 0.03735566884279251,
+   "in_scale": 0.10393204540014267,
+   "out_scale": 0.04210083186626434,
    "act_name": "relu"
   },
   {
    "name": "upconv_b.pw",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.07325489819049835,
-   "out_scale": 0.04070204868912697,
+   "in_scale": 0.08259088546037674,
+   "out_scale": 0.0455731526017189,
    "act_name": "relu"
   },
   {
    "name": "refine_b.dw",
    "shift1": 12,
    "shift2": 7,
-   "in_scale": 0.0807347372174263,
-   "out_scale": 0.06255000829696655,
+   "in_scale": 0.09103196859359741,
+   "out_scale": 0.08215169608592987,
    "act_name": "relu"
   },
   {
    "name": "refine_b.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.11932376027107239,
-   "out_scale": 0.06534639745950699,
+   "in_scale": 0.15166395902633667,
+   "out_scale": 0.08162757009267807,
    "act_name": "relu"
   },
   {
    "name": "upconv_a.dw",
    "shift1": 7,
    "shift2": 7,
-   "in_scale": 0.12584052979946136,
-   "out_scale": 0.0731017142534256,
+   "in_scale": 0.15930703282356262,
+   "out_scale": 0.09166481345891953,
    "act_name": "relu"
   },
   {
    "name": "upconv_a.pw",
    "shift1": 13,
    "shift2": 7,
-   "in_scale": 0.14206264913082123,
-   "out_scale": 0.04394536465406418,
+   "in_scale": 0.17637626826763153,
+   "out_scale": 0.05785903334617615,
    "act_name": "relu"
   },
   {
    "name": "dec_a.dw",
    "shift1": 8,
    "shift2": 7,
-   "in_scale": 0.09358303993940353,
-   "out_scale": 0.13978426158428192,
+   "in_scale": 0.11257897317409515,
+   "out_scale": 0.16532421112060547,
    "act_name": "relu"
   },
   {
    "name": "dec_a.pw",
-   "shift1": 12,
+   "shift1": 13,
    "shift2": 7,
-   "in_scale": 0.26274409890174866,
-   "out_scale": 0.04682506248354912,
+   "in_scale": 0.3138130009174347,
+   "out_scale": 0.0772126093506813,
    "act_name": "relu"
   },
   {
    "name": "head_out",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.08770222961902618,
-   "out_scale": 0.16239753365516663,
+   "in_scale": 0.13352318108081818,
+   "out_scale": 0.33659130334854126,
    "act_name": "linear"
   }
  ]

@@ -54,7 +54,12 @@ def run(act, mode, nm, data):
     with torch.no_grad():
         for _ in range(5):
             net(x)                                # observer calibration
-    net.freeze_observers(); net.eval()
+    net.eval()                                    # evaluation must not move the activation ranges
+    before = {k: v.clone() for k, v in net.state_dict().items() if 'running_absmax' in k}
+    with torch.no_grad():
+        net(x * 2)
+    assert all(torch.equal(v, net.state_dict()[k]) for k, v in before.items()), 'eval updated observers'
+    net.freeze_observers()
     with torch.no_grad():
         sim = net(x).numpy()
     arrays, manifest = export_kuralsnet_npu_seg(net)

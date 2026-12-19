@@ -23,5 +23,6 @@ dense (non-depthwise) conv with Cin % M == 0 = the 11 pointwise convs from stage
 **The taped-out RTL decodes weights as 2w+1; these sym127 packages need a datapath that multiplies
 by the stored byte (and skips zeros).** `manifest_to_cfg_input.py` refuses them without `--allow-sym127`.
 
-**Calibration caveat:** activation scales in the QAT checkpoints were last updated on validation/test frames unless
-the best epoch is after the observer freeze (about epoch 70). Re-calibrate on training frames before quoting accuracy.
+**Calibration:** these `.pt` files are as the trainer wrote them; unless the best epoch is after the observer freeze
+(about epoch 70) their activation scales were last updated on validation/test frames. The int8 packages are re-calibrated
+on Train frames. Averaged over all Exp03 QAT runs this did not bias test mIoU (`exp03/summaries/qat_calibration_recheck.md`).

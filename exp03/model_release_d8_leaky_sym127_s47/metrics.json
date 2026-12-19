@@ -1,25 +1,26 @@
 {
+ "activation_calibration": "Train frames only (recalibrate_observers)",
  "checkpoint": "runs/SK_leaky_sym127_qat_s47/logs/KuRALS_CW/kuralsnet_npu_seg/kuralsnet_npu_seg_e100_lr0.0001_s47_0_2026-12-18-16:02:54/results/val_doppler_model.pt",
  "run": "SK_leaky_sym127_qat_s47",
  "seed": 47,
  "best_val_epoch": 2,
  "selection_rule": "best validation mIoU among final seeds 43/44/45 of the frozen configuration; test evaluated once",
  "qat_float_sim": {
-  "test_miou": 0.6072448590212132,
+  "test_miou": 0.597479446890904,
   "test_iou_by_class": [
-   0.9989549904763316,
-   0.7101449275362319,
-   0.46987951807228917,
-   0.25
+   0.9989993996397839,
+   0.7438423645320197,
+   0.49707602339181284,
+   0.15
   ]
  },
  "exact_integer_replay": {
-  "test_miou": 0.6072448590212132,
+  "test_miou": 0.597479446890904,
   "test_iou_by_class": [
-   0.9989549904763316,
-   0.7101449275362319,
-   0.46987951807228917,
-   0.25
+   0.9989993996397839,
+   0.7438423645320197,
+   0.49707602339181284,
+   0.15
   ],
   "pixel_agreement_with_qat_sim": 1.0
  },
@@ -60,5 +61,5 @@
   "fits": true
  },
  "fp32_reference_tag": "UNRESOLVED (0 candidates for SK_leaky_sym127_qat_s47_lr*_s47)",
- "weights_sha256": "f9c50acdad2b1c8a279dcd7b54838327b66706e2e0e86f7f9c0b72e45a30d95f"
+ "weights_sha256": "5381024ae4864b3278f71ba8442156b96a36ecd6953ffad5e21f791f52dabb69"
 }

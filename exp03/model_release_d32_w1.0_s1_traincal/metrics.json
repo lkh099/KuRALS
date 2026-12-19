@@ -1,0 +1,66 @@
+{
+ "activation_calibration": "Train frames only (recalibrate_observers)",
+ "checkpoint": "runs/QC_kuralsnet_npu_seg_wm1.0_ss1_R64-D32_qlr3e-05_s46/logs/KuRALS_CW/kuralsnet_npu_seg/kuralsnet_npu_seg_e100_lr3e-05_s46_0_2026-10-29-09:40:58/results/val_doppler_model.pt",
+ "run": "QC_kuralsnet_npu_seg_wm1.0_ss1_R64-D32_qlr3e-05_s46",
+ "seed": 46,
+ "best_val_epoch": 18,
+ "selection_rule": "best validation mIoU among final seeds 43/44/45 of the frozen configuration; test evaluated once",
+ "qat_float_sim": {
+  "test_miou": 0.498134215080831,
+  "test_iou_by_class": [
+   0.9994763206250105,
+   0.5895765472312704,
+   0.2923728813559322,
+   0.1111111111111111
+  ]
+ },
+ "exact_integer_replay": {
+  "test_miou": 0.498134215080831,
+  "test_iou_by_class": [
+   0.9994763206250105,
+   0.5895765472312704,
+   0.2923728813559322,
+   0.1111111111111111
+  ],
+  "pixel_agreement_with_qat_sim": 1.0
+ },
+ "recorded_by_trainer": {
+  "val_miou": 0.5730871497603376,
+  "test_miou": 0.47397997045502743,
+  "test_iou_by_class": [
+   0.9994818691201397,
+   0.5960264900662252,
+   0.3004115226337449,
+   0.0
+  ]
+ },
+ "weight_bytes": 29161,
+ "n_params_conv": 29161,
+ "macs": 19810304,
+ "params": 31139,
+ "peak_activation_bytes": 393216,
+ "npu_check": {
+  "macs": 19810304,
+  "params": 31139,
+  "peak_act_bytes": 393216,
+  "cutpoint": 3,
+  "layers": 23,
+  "buf_size": 32768,
+  "ok": false,
+  "param_bytes": 34432,
+  "buf1": null,
+  "buf2": null,
+  "buf3": null,
+  "error": "Exception: Buf1 Allocation error"
+ },
+ "npu_buffer_required": {
+  "bank_bytes": 131072,
+  "buf1": 131072,
+  "buf2": 131072,
+  "buf3": 0,
+  "checked_against_bytes": 32768,
+  "fits": false
+ },
+ "fp32_reference_tag": "BC_kuralsnet_npu_seg_wm1.0_ss1_R64-D32_lr0.002_e200_s46",
+ "weights_sha256": "52d26b222b4cfa3ac0863fbd70c41ba2539038a326d8afc59ea06ff68a10c0e4"
+}

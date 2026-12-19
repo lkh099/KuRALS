@@ -7,191 +7,191 @@
  "mode": "QAT (fine-tuned from the best FP32 checkpoint)",
  "clipping": "int8 saturation [-128,127]; truncating shifts bias_shift in [5,20], act_shift in [0,7]",
  "input_scale": 1.0,
- "output_scale": 0.15464557707309723,
+ "output_scale": 0.19593672454357147,
  "output_unsigned": false,
  "per_layer": [
   {
    "name": "stem.dw",
-   "shift1": 12,
+   "shift1": 13,
    "shift2": 7,
    "in_scale": 1.0,
-   "out_scale": 0.017880268394947052,
+   "out_scale": 0.023505793884396553,
    "act_name": "leaky"
   },
   {
    "name": "stem.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.016971858218312263,
-   "out_scale": 0.04827841743826866,
+   "in_scale": 0.0214069951325655,
+   "out_scale": 0.063386470079422,
    "act_name": "leaky"
   },
   {
    "name": "stageA.dw",
    "shift1": 11,
    "shift2": 7,
-   "in_scale": 0.04707324504852295,
-   "out_scale": 0.06238541752099991,
+   "in_scale": 0.060556672513484955,
+   "out_scale": 0.08470026403665543,
    "act_name": "leaky"
   },
   {
    "name": "stageA.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.061040278524160385,
-   "out_scale": 0.1078328862786293,
+   "in_scale": 0.08006235957145691,
+   "out_scale": 0.1378968060016632,
    "act_name": "leaky"
   },
   {
    "name": "down1.dw",
    "shift1": 11,
    "shift2": 7,
-   "in_scale": 0.10228735208511353,
-   "out_scale": 0.10040702670812607,
+   "in_scale": 0.1287752389907837,
+   "out_scale": 0.12413742393255234,
    "act_name": "leaky"
   },
   {
    "name": "down1.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.09393824636936188,
-   "out_scale": 0.07483905553817749,
+   "in_scale": 0.11045683920383453,
+   "out_scale": 0.08303992450237274,
    "act_name": "leaky"
   },
   {
    "name": "down2.dw",
    "shift1": 12,
    "shift2": 7,
-   "in_scale": 0.0716802179813385,
-   "out_scale": 0.11813385039567947,
+   "in_scale": 0.07746820896863937,
+   "out_scale": 0.11676821112632751,
    "act_name": "leaky"
   },
   {
    "name": "down2.pw",
-   "shift1": 14,
+   "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.11054815351963043,
-   "out_scale": 0.08037994056940079,
+   "in_scale": 0.1113724559545517,
+   "out_scale": 0.09620839357376099,
    "act_name": "leaky"
   },
   {
    "name": "bott_c.dw",
    "shift1": 13,
    "shift2": 7,
-   "in_scale": 0.07644904404878616,
-   "out_scale": 0.1257808953523636,
+   "in_scale": 0.0893506109714508,
+   "out_scale": 0.1180160716176033,
    "act_name": "leaky"
   },
   {
    "name": "bott_c.pw",
-   "shift1": 14,
+   "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.10789830982685089,
-   "out_scale": 0.07644904404878616,
+   "in_scale": 0.1107943058013916,
+   "out_scale": 0.0893506109714508,
    "act_name": "linear"
   },
   {
    "name": "bott_d1.dw",
-   "shift1": 15,
+   "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.07816774398088455,
-   "out_scale": 0.09474782645702362,
+   "in_scale": 0.08791353553533554,
+   "out_scale": 0.08292187005281448,
    "act_name": "leaky"
   },
   {
    "name": "bott_d1.pw",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.08078347891569138,
-   "out_scale": 0.07816774398088455,
+   "in_scale": 0.07805214822292328,
+   "out_scale": 0.08791353553533554,
    "act_name": "linear"
   },
   {
    "name": "bott_d2.dw",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.0792469009757042,
-   "out_scale": 0.08918289840221405,
+   "in_scale": 0.08832285553216934,
+   "out_scale": 0.09196963161230087,
    "act_name": "leaky"
   },
   {
    "name": "bott_d2.pw",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.08057952672243118,
-   "out_scale": 0.0792469009757042,
+   "in_scale": 0.0876089408993721,
+   "out_scale": 0.08832285553216934,
    "act_name": "linear"
   },
   {
    "name": "upconv_b.dw",
    "shift1": 15,
    "shift2": 7,
-   "in_scale": 0.07880989462137222,
-   "out_scale": 0.0638660416007042,
+   "in_scale": 0.08891955018043518,
+   "out_scale": 0.06248675659298897,
    "act_name": "leaky"
   },
   {
    "name": "upconv_b.pw",
    "shift1": 16,
    "shift2": 7,
-   "in_scale": 0.058350760489702225,
-   "out_scale": 0.07312586158514023,
+   "in_scale": 0.06083308532834053,
+   "out_scale": 0.07566053420305252,
    "act_name": "leaky"
   },
   {
    "name": "refine_b.dw",
    "shift1": 12,
    "shift2": 7,
-   "in_scale": 0.06558508425951004,
-   "out_scale": 0.1323205977678299,
+   "in_scale": 0.07301462441682816,
+   "out_scale": 0.13368473947048187,
    "act_name": "leaky"
   },
   {
    "name": "refine_b.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.10755684226751328,
-   "out_scale": 0.10142683982849121,
+   "in_scale": 0.12478817254304886,
+   "out_scale": 0.112970270216465,
    "act_name": "leaky"
   },
   {
    "name": "upconv_a.dw",
    "shift1": 11,
    "shift2": 7,
-   "in_scale": 0.08196413516998291,
-   "out_scale": 0.15069131553173065,
+   "in_scale": 0.1045752540230751,
+   "out_scale": 0.18075653910636902,
    "act_name": "leaky"
   },
   {
    "name": "upconv_a.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.12136128544807434,
-   "out_scale": 0.1078328862786293,
+   "in_scale": 0.16969579458236694,
+   "out_scale": 0.1378968060016632,
    "act_name": "leaky"
   },
   {
    "name": "dec_a.dw",
    "shift1": 9,
    "shift2": 7,
-   "in_scale": 0.10979591310024261,
-   "out_scale": 0.1704360842704773,
+   "in_scale": 0.1325075775384903,
+   "out_scale": 0.2146163135766983,
    "act_name": "leaky"
   },
   {
    "name": "dec_a.pw",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.15050333738327026,
-   "out_scale": 0.06615329533815384,
+   "in_scale": 0.20768052339553833,
+   "out_scale": 0.08882052451372147,
    "act_name": "leaky"
   },
   {
    "name": "head_out",
    "shift1": 14,
    "shift2": 7,
-   "in_scale": 0.059096746146678925,
-   "out_scale": 0.15464557707309723,
+   "in_scale": 0.08278784155845642,
+   "out_scale": 0.19593672454357147,
    "act_name": "linear"
   }
  ]
