@@ -1,6 +1,6 @@
-# ReLU + sym127 + N:M structured sparsity checkpoints (KuRALSNetNPUSeg 1.0x, R64-D8, seed 46)
+# ReLU + sym127 + N:M structured sparsity checkpoints (KuRALSNetNPUSeg 1.0x, R64-D8, seed 47)
 
-Branch `relu-sym127-nm-sparsity`. Produced by `exp03/sparsity_relu_sym127.py`; each directory has the
+Produced by `sparsity/sparsity_relu_sym127.py`; each directory has the
 training `config.json`, the best-validation checkpoint `results/val_doppler_model.pt` and its
 `val_doppler_results.json`. Weight-encoding / activation / sparsity are config keys
 (`act`, `weight_mode`, `nm_sparsity`); N:M masks are buffers inside the `.pt`, so
@@ -8,14 +8,14 @@ training `config.json`, the best-validation checkpoint `results/val_doppler_mode
 
 | dir | stage | parent | act | weights | N:M |
 |---|---|---|---|---|---|
-| SA_relu_fp32_s46 | FP32 from scratch, lr 2e-3, 200 ep | — | relu | (fp32) | dense |
-| SB_relu_nm{12,24,14}_fp32_s46 | one-shot magnitude prune of SA + FP32 fine-tune, lr 5e-4, 100 ep | SA | relu | (fp32) | 1:2 / 2:4 / 1:4 |
-| SC_relu_dense_qat_s46 | QAT lr 1e-4, 100 ep, observers frozen @24k it | SA | relu | sym127 | dense |
-| SC_relu_nm{12,24,14}_qat_s46 | QAT as above, masks kept | SB_* | relu | sym127 | 1:2 / 2:4 / 1:4 |
-| SK_leaky_sym127_qat_s46 | control: QAT with sym127 from the same-seed leaky FP32 parent (BC_..._s46) | BC s46 | leaky | sym127 | dense |
+| SA_relu_fp32_s47 | FP32 from scratch, lr 2e-3, 200 ep | — | relu | (fp32) | dense |
+| SB_relu_nm{12,24,14}_fp32_s47 | one-shot magnitude prune of SA + FP32 fine-tune, lr 5e-4, 100 ep | SA | relu | (fp32) | 1:2 / 2:4 / 1:4 |
+| SC_relu_dense_qat_s47 | QAT lr 1e-4, 100 ep, observers frozen @24k it | SA | relu | sym127 | dense |
+| SC_relu_nm{12,24,14}_qat_s47 | QAT as above, masks kept | SB_* | relu | sym127 | 1:2 / 2:4 / 1:4 |
+| SK_leaky_sym127_qat_s47 | control: QAT with sym127 from the same-seed leaky FP32 parent (BC_..._s47) | BC s47 | leaky | sym127 | dense |
 
-int8 packages (golden replay bit-exact): `exp03/model_release_d8_{leaky_sym127,relu_sym127_dense,relu_sym127_nm12,relu_sym127_nm24,relu_sym127_nm14}_s46`.
-Results and caveats: `exp03/summaries/sparsity_relu_sym127.md`.
+int8 packages (golden replay bit-exact): `sparsity/packages/model_release_d8_{leaky_sym127,relu_sym127_dense,relu_sym127_nm12,relu_sym127_nm24,relu_sym127_nm14}_s47`.
+Results and caveats: `sparsity/summaries/sparsity_relu_sym127.md`.
 
 N:M grouping: M consecutive **input channels** of one output channel at one kernel tap, on every
 dense (non-depthwise) conv with Cin % M == 0 = the 11 pointwise convs from stageA.pw to head_out

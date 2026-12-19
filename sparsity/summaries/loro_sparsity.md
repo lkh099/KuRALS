@@ -1,6 +1,6 @@
 # Held-out-recording test: leaky vs ReLU vs ReLU + N:M (sym127 int8, 1.0x, R64-D8)
 
-Script `exp03/loro_sparsity.py` (protocol in its docstring, fixed before results were read). Full table:
+Script `sparsity/loro_sparsity.py` (protocol in its docstring, fixed before results were read). Full table:
 `loro_sparsity_table.md`; every run: `loro_sparsity_runs.json`. 9 recordings x 3 seeds x 4 variants = 108 runs.
 Task is target vs background, so scores are not comparable with the 4-class mIoU of `sparsity_relu_sym127.md`.
 

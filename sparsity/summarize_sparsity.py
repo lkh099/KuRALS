@@ -1,8 +1,8 @@
-"""Sparsity-study table from qat_calibration_recheck.json (mean over 8 Train-frame calibration orders
+"""Sparsity-study table from exp03/summaries/qat_calibration_recheck.json (mean over 8 Train-frame calibration orders
 per checkpoint, then mean ± sd over seeds 46/47/48, deltas paired by seed). Prints markdown."""
 import json, os
 import numpy as np
-S = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'summaries')
+S = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'exp03', 'summaries')
 R = json.load(open(f'{S}/qat_calibration_recheck.json'))
 V = {'leaky, 2w+1 (deployed recipe)': 'QC_kuralsnet_npu_seg_wm1.0_ss1_R64-D8_qlr0.0001_s{}', 'leaky, sym127': 'SK_leaky_sym127_qat_s{}',
      'ReLU, sym127, dense': 'SC_relu_dense_qat_s{}', 'ReLU 1:2': 'SC_relu_nm12_qat_s{}', 'ReLU 2:4': 'SC_relu_nm24_qat_s{}', 'ReLU 1:4': 'SC_relu_nm14_qat_s{}'}

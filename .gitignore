@@ -163,3 +163,10 @@ exp03/*.out
 !exp03/model_release*/checkpoint.pt
 # golden per-layer outputs ARE the handoff's layer-by-layer reference (overrides *.npz above)
 !exp03/model_release*/golden_layer_outputs/*.npz
+# superseded packages kept locally for reference only
+exp03/*_SUPERSEDED_*/
+# ---------------------------------------------------------------- sparsity (ReLU / sym127 / N:M study)
+sparsity/runs_*/
+!sparsity/checkpoints/**/*.pt
+!sparsity/packages/**/*.npy
+!sparsity/packages/*/golden_layer_outputs/*.npz

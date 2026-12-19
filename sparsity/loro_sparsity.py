@@ -13,8 +13,8 @@ of the 9 recordings is the test set once (leave-one-recording-out). Protocol, fi
   report    seeds averaged within a recording, then paired deltas over recordings. Headline = the 8 UAV
             recordings; the airport one (no UAV; people/vehicles unseen in training) is separate
 
-  python exp03/loro_sparsity.py --fold 0 --seed 0 [--device cpu --threads 2]     # resumable per variant
-  python exp03/loro_sparsity.py --report
+  python sparsity/loro_sparsity.py --fold 0 --seed 0 [--device cpu --threads 2]     # resumable per variant
+  python sparsity/loro_sparsity.py --report
 """
 import argparse, json, os, sys, time
 import numpy as np

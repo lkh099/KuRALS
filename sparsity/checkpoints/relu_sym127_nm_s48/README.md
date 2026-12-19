@@ -1,6 +1,6 @@
 # ReLU + sym127 + N:M structured sparsity checkpoints (KuRALSNetNPUSeg 1.0x, R64-D8, seed 48)
 
-Branch `relu-sym127-nm-sparsity`. Produced by `exp03/sparsity_relu_sym127.py`; each directory has the
+Produced by `sparsity/sparsity_relu_sym127.py`; each directory has the
 training `config.json`, the best-validation checkpoint `results/val_doppler_model.pt` and its
 `val_doppler_results.json`. Weight-encoding / activation / sparsity are config keys
 (`act`, `weight_mode`, `nm_sparsity`); N:M masks are buffers inside the `.pt`, so
@@ -14,8 +14,8 @@ training `config.json`, the best-validation checkpoint `results/val_doppler_mode
 | SC_relu_nm{12,24,14}_qat_s48 | QAT as above, masks kept | SB_* | relu | sym127 | 1:2 / 2:4 / 1:4 |
 | SK_leaky_sym127_qat_s48 | control: QAT with sym127 from the deployed release's leaky FP32 parent (BC_..._s48) | BC s48 | leaky | sym127 | dense |
 
-int8 packages (golden replay bit-exact): `exp03/model_release_d8_{leaky_sym127,relu_sym127_dense,relu_sym127_nm12,relu_sym127_nm24,relu_sym127_nm14}_s48`.
-Results and caveats: `exp03/summaries/sparsity_relu_sym127.md`.
+int8 packages (golden replay bit-exact): `sparsity/packages/model_release_d8_{leaky_sym127,relu_sym127_dense,relu_sym127_nm12,relu_sym127_nm24,relu_sym127_nm14}_s48`.
+Results and caveats: `sparsity/summaries/sparsity_relu_sym127.md`.
 
 N:M grouping: M consecutive **input channels** of one output channel at one kernel tap, on every
 dense (non-depthwise) conv with Cin % M == 0 = the 11 pointwise convs from stageA.pw to head_out

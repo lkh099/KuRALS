@@ -1,6 +1,7 @@
 """Evaluate int8 release packages for the ReLU / sym127 / N:M study with the golden integer replay.
 
-  python exp03/eval_sparsity_release.py --packages model_release_d8_w1.0_s1 model_release_d8_relu_nm24_s48 ...
+  python sparsity/eval_sparsity_release.py --packages model_release_d8_w1.0_s1_traincal model_release_d8_relu_sym127_nm24_s48 ...
+  (a bare name is looked up in sparsity/packages/, then exp03/)
 
 Per package (legacy test split, same 264 frames as model_release_d8_w1.0_s1/metrics.json):
   - int8 replay test mIoU / per-class IoU (4 classes)
@@ -20,7 +21,7 @@ import torch.nn.functional as F
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, ROOT)
+EXP03 = os.path.join(os.path.dirname(ROOT), 'exp03'); sys.path.insert(0, EXP03)
 from load_release import load_release  # noqa
 import kurals.int8_inference as q8  # noqa
 from kurals.utils.functions import dsp_log_quantize  # noqa
@@ -45,6 +46,13 @@ def legacy_test_frames():
             code = dsp_log_quantize(torch.tensor(mag)).numpy()
             out.append((np.roll(code, -4, 0).astype(np.int8), np.roll(m.argmax(0), -4, 0)))
     return out
+
+
+def find(p):
+    hits = [d for d in (p, f'{ROOT}/packages/{p}', f'{EXP03}/{p}') if os.path.isdir(d)]
+    if not hits:
+        raise FileNotFoundError(p)
+    return hits[0]
 
 
 def evaluate(pkg, frames):
@@ -120,7 +128,7 @@ def main():
     ap.add_argument('--out', default=f'{ROOT}/summaries/sparsity_relu_sym127_eval')
     a = ap.parse_args()
     frames = legacy_test_frames()
-    res = [evaluate(p if os.path.isabs(p) else f'{ROOT}/{p}', frames) for p in a.packages]
+    res = [evaluate(find(p), frames) for p in a.packages]
     json.dump(res, open(a.out + '.json', 'w'), indent=1)
     base = res[0]['macs_dense']
     lines = ['| package | test mIoU (int8 replay) | UAV IoU | weight zeros | weight bytes dense / N:M-packed | act-input zeros (elem / 8-ch groups) | MACs dense | N:M skip | act skip | both |',

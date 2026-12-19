@@ -15,10 +15,10 @@ N:M groups = M consecutive input channels per output channel per kernel tap, on 
 with Cin % M == 0 (all 1x1 pointwise except stem.pw and the residual pw's... see
 kurals/models/quant.py enable_nm_sparsity); depthwise and Cin=1 convs stay dense.
 
-  python exp03/sparsity_relu_sym127.py [--seeds 48]        # resumable (DONE files)
+  python sparsity/sparsity_relu_sym127.py [--seeds 48]        # resumable (DONE files)
 """
 import argparse, json, os, sys, threading
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(ROOT), 'exp03'))
 from pipeline import job, run_all, ckpt, result, log  # noqa: E402
 
 NM = ['1:2', '2:4', '1:4']
@@ -66,8 +66,8 @@ def main():
                     + [f'SB_relu_{nm_tag(n)}_fp32_s{s}' for n in NM] + [f'SC_relu_{nm_tag(n)}_qat_s{s}' for n in NM]):
             out[tag] = result(tag)
             log(tag, out[tag])
-    os.makedirs(os.path.join(os.path.dirname(__file__), 'summaries'), exist_ok=True)
-    json.dump(out, open(os.path.join(os.path.dirname(__file__), 'summaries', 'sparsity_relu_sym127_runs.json'), 'w'), indent=1)
+    os.makedirs(os.path.join(ROOT, 'summaries'), exist_ok=True)
+    json.dump(out, open(os.path.join(ROOT, 'summaries', 'sparsity_relu_sym127_runs.json'), 'w'), indent=1)
 
 
 if __name__ == '__main__':

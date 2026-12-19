@@ -56,6 +56,8 @@ This repository provides a complete end-to-end pipeline for the KuRALS dataset, 
 - Implementations of multiple baseline segmentation models (`kuralsnet` and variants, FCN8s, U-Net, DeepLabv3+, HRNet, RSSNet, SegFormer, Swin Transformer) along with their training configurations;
 - Implementations of different loss functions;
 - `KuRALSNetNPUSeg`: an NPU-legal (128-MAC-array-deployable) segmentation model with quantization-aware training and an int8 export pipeline;
+- Structured sparsity for that model (ReLU, true-zero int8 weights, 1:2 / 2:4 / 1:4 N:M pruning), see [`sparsity/`](sparsity/README.md);
+- An RD-resolution study and int8 handoff packages, see [`exp03/`](exp03/NPU_SIM_HANDOFF.md);
 - A Kalman-filter + Hungarian-assignment multi-target tracker built on top of the NPU model's per-frame detections.
 
 See [`docs/USAGE.md`](docs/USAGE.md) for how to train, evaluate, run the tracker demo, and export a model for NPU deployment. See [`CLAUDE.md`](CLAUDE.md) for a summary of the current model status and what's been tried and ruled out.

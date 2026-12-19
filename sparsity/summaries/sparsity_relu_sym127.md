@@ -1,7 +1,7 @@
 # ReLU + sym127 true-zero weights + N:M structured sparsity (KuRALSNetNPUSeg 1.0x, R64-D8)
 
-Branch `relu-sym127-nm-sparsity`, seeds 46/47/48, legacy within-recording split (test frames sit next
-to training frames of the same recording, so this is not a held-out-recording result).
+Seeds 46/47/48, legacy within-recording split (test frames sit next
+to training frames of the same recording, so this is not a held-out-recording result; that is `loro_sparsity.md`).
 
 ## Calibration: what was wrong, and that it did not matter
 Until this commit `EMAObserver` also updated during the trainer's validation and test passes, and the
@@ -11,7 +11,7 @@ trained on test data. Fixed in `quant.py` (observers move in training mode only)
 now re-calibrates on Train frames, and every package of this study is exported that way.
 
 Re-scoring all 96 QAT runs of Exp03 with train-only scales changes test mIoU by -0.0002 on average
-(sd 0.016, `qat_calibration_recheck.md`): **the leak added noise, not bias.**
+(sd 0.016, `exp03/summaries/qat_calibration_recheck.md`): **the leak added noise, not bias.**
 
 A larger effect showed up on the way: re-ordering the *same* Train frames moves a single checkpoint's
 test mIoU by sd 0.004-0.020. Scores below therefore average 8 calibration orders per
@@ -56,5 +56,5 @@ checkpoint; each package is one draw (order 0), so its own `metrics.json` differ
 sym127: per-output-channel symmetric int8, w_eff = w, [-127, 127]. ReLU on every hidden conv; head_out
 and the residual pw before the add stay linear. N:M: groups of M consecutive input channels on the 11
 pointwise convs from stageA.pw to head_out; stem and depthwise dense. Dense ReLU FP32 from scratch (200 ep)
--> one-shot magnitude prune + FP32 fine-tune (100 ep) -> QAT (100 ep). Driver: `exp03/sparsity_relu_sym127.py`.
-Data: `qat_calibration_recheck.json`, `sparsity_relu_sym127_{eval,runs}.json`; table: `exp03/summarize_sparsity.py`.
+-> one-shot magnitude prune + FP32 fine-tune (100 ep) -> QAT (100 ep). Driver: `sparsity/sparsity_relu_sym127.py`.
+Data: `exp03/summaries/qat_calibration_recheck.json`, `sparsity_relu_sym127_{eval,runs}.json`; table: `sparsity/summarize_sparsity.py`.
