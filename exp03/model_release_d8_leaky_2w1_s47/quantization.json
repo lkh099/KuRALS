@@ -1,0 +1,198 @@
+{
+ "scheme": "symmetric int8, no zero point (always 0)",
+ "weight_precision": "int8, per-channel; effective weight 2*w+1",
+ "activation_precision": "int8 signed, per-tensor (EMA observers frozen after quant_freeze_iters)",
+ "accumulator_precision": "int32 (replayed exactly in float64)",
+ "scale_bias_precision": "int16",
+ "mode": "QAT (fine-tuned from the best FP32 checkpoint)",
+ "clipping": "int8 saturation [-128,127]; truncating shifts bias_shift in [5,20], act_shift in [0,7]",
+ "input_scale": 1.0,
+ "output_scale": 0.16899754106998444,
+ "output_unsigned": false,
+ "per_layer": [
+  {
+   "name": "stem.dw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 1.0,
+   "out_scale": 0.01816888153553009,
+   "act_name": "leaky"
+  },
+  {
+   "name": "stem.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.017240680754184723,
+   "out_scale": 0.049650318920612335,
+   "act_name": "leaky"
+  },
+  {
+   "name": "stageA.dw",
+   "shift1": 12,
+   "shift2": 7,
+   "in_scale": 0.048368897289037704,
+   "out_scale": 0.06531736254692078,
+   "act_name": "leaky"
+  },
+  {
+   "name": "stageA.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.06357171386480331,
+   "out_scale": 0.11526242643594742,
+   "act_name": "leaky"
+  },
+  {
+   "name": "down1.dw",
+   "shift1": 12,
+   "shift2": 7,
+   "in_scale": 0.10914911329746246,
+   "out_scale": 0.1081789880990982,
+   "act_name": "leaky"
+  },
+  {
+   "name": "down1.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.1012585237622261,
+   "out_scale": 0.08273845165967941,
+   "act_name": "leaky"
+  },
+  {
+   "name": "down2.dw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.07899793237447739,
+   "out_scale": 0.11767572164535522,
+   "act_name": "leaky"
+  },
+  {
+   "name": "down2.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.1117175742983818,
+   "out_scale": 0.08708706498146057,
+   "act_name": "leaky"
+  },
+  {
+   "name": "bott_c.dw",
+   "shift1": 14,
+   "shift2": 7,
+   "in_scale": 0.08199413865804672,
+   "out_scale": 0.13234896957874298,
+   "act_name": "leaky"
+  },
+  {
+   "name": "bott_c.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.11410821974277496,
+   "out_scale": 0.08199413865804672,
+   "act_name": "linear"
+  },
+  {
+   "name": "bott_d1.dw",
+   "shift1": 16,
+   "shift2": 7,
+   "in_scale": 0.08431705087423325,
+   "out_scale": 0.09958217293024063,
+   "act_name": "leaky"
+  },
+  {
+   "name": "bott_d1.pw",
+   "shift1": 16,
+   "shift2": 7,
+   "in_scale": 0.08503969013690948,
+   "out_scale": 0.08431705087423325,
+   "act_name": "linear"
+  },
+  {
+   "name": "bott_d2.dw",
+   "shift1": 16,
+   "shift2": 7,
+   "in_scale": 0.08500214666128159,
+   "out_scale": 0.09077518433332443,
+   "act_name": "leaky"
+  },
+  {
+   "name": "bott_d2.pw",
+   "shift1": 16,
+   "shift2": 7,
+   "in_scale": 0.08199811726808548,
+   "out_scale": 0.08500214666128159,
+   "act_name": "linear"
+  },
+  {
+   "name": "upconv_b.dw",
+   "shift1": 16,
+   "shift2": 7,
+   "in_scale": 0.08410254865884781,
+   "out_scale": 0.06859040260314941,
+   "act_name": "leaky"
+  },
+  {
+   "name": "upconv_b.pw",
+   "shift1": 17,
+   "shift2": 7,
+   "in_scale": 0.062029287219047546,
+   "out_scale": 0.07537749409675598,
+   "act_name": "leaky"
+  },
+  {
+   "name": "refine_b.dw",
+   "shift1": 13,
+   "shift2": 7,
+   "in_scale": 0.06808701902627945,
+   "out_scale": 0.12244786322116852,
+   "act_name": "leaky"
+  },
+  {
+   "name": "refine_b.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.1040940061211586,
+   "out_scale": 0.10389609634876251,
+   "act_name": "leaky"
+  },
+  {
+   "name": "upconv_a.dw",
+   "shift1": 12,
+   "shift2": 7,
+   "in_scale": 0.08506467193365097,
+   "out_scale": 0.15085569024085999,
+   "act_name": "leaky"
+  },
+  {
+   "name": "upconv_a.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.12426849454641342,
+   "out_scale": 0.11526242643594742,
+   "act_name": "leaky"
+  },
+  {
+   "name": "dec_a.dw",
+   "shift1": 10,
+   "shift2": 7,
+   "in_scale": 0.1173381581902504,
+   "out_scale": 0.19455884397029877,
+   "act_name": "leaky"
+  },
+  {
+   "name": "dec_a.pw",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.17497272789478302,
+   "out_scale": 0.0667751356959343,
+   "act_name": "leaky"
+  },
+  {
+   "name": "head_out",
+   "shift1": 15,
+   "shift2": 7,
+   "in_scale": 0.06091609224677086,
+   "out_scale": 0.16899754106998444,
+   "act_name": "linear"
+  }
+ ]
+}

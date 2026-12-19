@@ -22,3 +22,6 @@ dense (non-depthwise) conv with Cin % M == 0 = the 11 pointwise convs from stage
 (~80 % of MACs). stem (Cin = 1) and all depthwise convs stay dense.
 **The taped-out RTL decodes weights as 2w+1; these sym127 packages need a datapath that multiplies
 by the stored byte (and skips zeros).** `manifest_to_cfg_input.py` refuses them without `--allow-sym127`.
+
+**Calibration caveat:** activation scales in the QAT checkpoints were last updated on validation/test frames unless
+the best epoch is after the observer freeze (about epoch 70). Re-calibrate on training frames before quoting accuracy.

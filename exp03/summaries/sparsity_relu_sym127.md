@@ -1,53 +1,60 @@
-# ReLU + sym127 true-zero weights + N:M structured sparsity — KuRALSNetNPUSeg 1.0x, R64-D8
+# ReLU + sym127 true-zero weights + N:M structured sparsity (KuRALSNetNPUSeg 1.0x, R64-D8)
 
-2026-12-18 · branch `relu-sym127-nm-sparsity` · **one seed (48)** · legacy within-recording split
-(same as `model_release_d8_w1.0_s1`, so numbers are comparable to its 0.6831; note this split
-places test frames next to training frames of the same recording).
+Branch `relu-sym127-nm-sparsity`, seeds 46/47/48, legacy within-recording split (test frames sit next
+to training frames of the same recording, so this is not a held-out-recording result).
 
-## Changes
-- **Weight quantization `sym127`**: per-output-channel symmetric int8 in [-127, 127], w_eff = w,
-  true zero (vs the taped-out `odd2w1`: stored w → 2w+1, never zero). Golden `int8_inference.py`
-  reads `weight_encoding` per layer; legacy packages replay unchanged (bit-exact).
-- **ReLU** for every hidden conv (head_out and the residual pw before the add stay linear — NPU
-  eltwise rule), retrained end to end from scratch.
-- **N:M (1:2, 2:4, 1:4)**: groups of M consecutive input channels per output channel per tap on
-  the 11 pointwise convs (stageA.pw … head_out, 80 % of MACs); stem and depthwise dense. One-shot
-  magnitude prune of the dense ReLU FP32 model → FP32 fine-tune with fixed mask → QAT (sym127).
+## Read first: test frames leak into the saved activation scales
+`EMAObserver` keeps updating in eval mode until `quant_freeze_iters` (iteration 24000, about epoch 70),
+and `learners/model.py` saves the checkpoint after its validation and then its test pass. Every QAT
+checkpoint whose best epoch is earlier (16 of these 18, **including the deployed
+`model_release_d8_w1.0_s1`, epoch 29**) therefore has activation scales calibrated on test frames.
+Weights are never trained on test data. It is also why trainer-reported mIoU differs from the replay.
 
-## Results (int8 golden replay, legacy test split, 264 frames; MACs exclude padding taps)
+The table below re-calibrates each checkpoint on shuffled **training** frames, freezes, and
+re-evaluates (`exp03/eval_recalibrated.py`). The int8 packages in this branch are exported **as
+saved**, so their own `metrics.json` carries the leak. The trainer itself is not changed here.
+Epoch selection still used the trainer's (observer-contaminated) validation score.
 
-| package | val mIoU (QAT) | **test mIoU int8** | UAV IoU | weight zeros | weight bytes (N:M packed) | act-input zeros elem / 8-ch grp | MACs: dense → skip zero-W → skip zero-A → both |
-|---|---|---|---|---|---|---|---|
-| deployed `model_release_d8_w1.0_s1` (leaky, 2w+1) | 0.614 | 0.683 | 0.700 | 0 % | 29,161 | 18.6 % / 0.0 % | 4.82 M → 1.00× → 0.79× → 0.79× |
-| leaky + sym127 (control) | 0.606 | **0.704** | 0.714 | 0.8 % | 29,161 | 18.5 % / 0.0 % | → 0.99× → 0.79× → 0.79× |
-| ReLU + sym127 dense | 0.573 | 0.582 | 0.662 | 0.8 % | 29,161 | 50.3 % / 2.3 % | → 0.99× → 0.45× → 0.45× |
-| ReLU 1:2 | 0.552 | 0.649 | 0.689 | 42.4 % | 18,367 | 49.8 % / 2.1 % | → 0.59× → 0.46× → **0.28×** |
-| ReLU 2:4 | 0.586 | 0.564 | 0.686 | 42.4 % | 19,909 | 50.2 % / 2.3 % | → 0.59× → 0.45× → **0.28×** |
-| ReLU 1:4 | 0.557 | 0.537 | 0.702 | 63.6 % | 12,199 | 49.3 % / 2.3 % | → 0.38× → 0.46× → **0.19×** |
+## Results, leak-free calibration (mean ± sd over 3 seeds, deltas paired by seed 46/47/48)
+| variant | val mIoU | test mIoU | UAV IoU (test) | test mIoU vs leaky 2w+1 | test mIoU vs ReLU dense |
+|---|---|---|---|---|---|
+| leaky, 2w+1 (deployed recipe) | 0.570 ± 0.016 | 0.611 ± 0.058 | 0.709 ± 0.021 | - | |
+| leaky, sym127 | 0.576 ± 0.018 | 0.616 ± 0.063 | 0.716 ± 0.018 | +0.005 (+0.023 / -0.045 / +0.037) | |
+| ReLU, sym127, dense | 0.569 ± 0.017 | 0.579 ± 0.073 | 0.672 ± 0.023 | -0.032 (+0.105 / -0.136 / -0.064) | - |
+| ReLU 1:2 | 0.575 ± 0.029 | 0.598 ± 0.052 | 0.665 ± 0.012 | -0.013 (+0.093 / -0.100 / -0.030) | +0.019 (-0.012 / +0.036 / +0.034) |
+| ReLU 2:4 | 0.580 ± 0.006 | 0.582 ± 0.036 | 0.678 ± 0.006 | -0.029 (+0.079 / -0.080 / -0.087) | +0.003 (-0.025 / +0.056 / -0.023) |
+| ReLU 1:4 | 0.566 ± 0.008 | 0.562 ± 0.051 | 0.664 ± 0.030 | -0.049 (+0.077 / -0.112 / -0.111) | -0.017 (-0.028 / +0.024 / -0.047) |
 
-FP32 stages: dense ReLU val 0.573 (leaky FP32 parent 0.584); after pruning + FP32 fine-tune
-1:2 0.537, 2:4 0.555, 1:4 0.558.
+The deployed seed-48 model scores 0.649 this way, versus 0.683 as saved.
 
-## Reading
-1. **sym127 costs nothing** (leaky control 0.704 vs 0.683 int8 test, val 0.606 vs 0.614): the
-   true-zero encoding is free accuracy-wise and removes the unlearnable +Σx term of 2w+1.
-2. **ReLU costs ≈ 0.03 val mIoU** (0.573 vs 0.606 at QAT) for this seed, and doubles exact-zero
-   activations (18.6 % → 50 %). Test mIoU falls more (0.70 → 0.58) but that gap is mostly class 3
-   (vehicles: 91 frames, a handful of test pixels; IoU swings 0.07–0.67 between runs). UAV IoU
-   0.66–0.73 across every variant.
-3. **N:M adds no clear further loss on top of ReLU**: val 0.55–0.59 vs dense ReLU 0.573; UAV IoU
-   equal or higher. 1:4 keeps UAV IoU 0.702 with 36 % of the weight MACs.
-4. **Activation zeros are element-scattered**: 50 % exact zeros but only ~2 % all-zero aligned
-   8-channel groups — group-level skipping gets almost nothing; the 0.45× activation-skip and
-   0.19–0.28× combined figures need per-element zero gating (or zero-value compression) in the PE.
+## Sparsity (int8 replay of the exported packages, 3-seed mean)
+| variant | zero weights | weight bytes, N:M packed | zero activations: element / 8-ch group | MACs: skip zero W | skip zero A | both |
+|---|---|---|---|---|---|---|
+| leaky, sym127 | 0.8 % | 29,161 | 16.5 % / 0.1 % | 0.99x | 0.81x | 0.81x |
+| ReLU dense | 0.7 % | 29,161 | 49.4 % / 1.6 % | 0.99x | 0.47x | 0.46x |
+| ReLU 1:2 | 42 % | 18,367 | 49.1 % / 1.4 % | 0.59x | 0.47x | 0.28x |
+| ReLU 2:4 | 42 % | 19,909 | 49.2 % / 1.5 % | 0.59x | 0.47x | 0.29x |
+| ReLU 1:4 | 64 % | 12,199 | 49.4 % / 1.6 % | 0.38x | 0.46x | 0.19x |
+
+## Reading (n = 3, so these are directions, not significance claims)
+1. **sym127 vs 2w+1: no measurable cost** (val +0.006, test +0.005, UAV +0.007).
+2. **ReLU vs leaky: UAV IoU on test is lower in all 3 seeds** (-0.044 / -0.035 / -0.052 vs leaky
+   sym127), and every N:M variant is below leaky in every seed. On the validation split the UAV
+   difference has mixed signs, and 4-class mIoU does not resolve it.
+3. **N:M on top of ReLU: no resolved loss** for 1:2 and 2:4; 1:4 has the lowest mean (-0.017 test).
+   2:4 varies least between seeds. 1:2 and 2:4 have the same MACs; 1:2 needs less index metadata.
+4. ReLU zeros are scattered: about half of the elements, under 2 % of aligned 8-channel groups.
+   The activation-skip savings need per-element gating.
 
 ## Caveats
-- One seed. Earlier R64-D8 work measured seed-to-seed test-mIoU sd ≈ 0.07–0.08 (driven by
-  class 3), so differences of a few hundredths are **not** resolved. Seeds 46/47 needed.
-- Best epochs are early for most ReLU/sparse runs (QAT ep 2–13, FP32 fine-tune ep 2–6): val
-  peaks soon after pruning/quantizing and drifts down; QAT lr 1e-4 (inherited from the leaky
-  recipe) and the 5e-4 fine-tune lr were not re-searched.
-- "skip" MAC counts are element-level upper bounds from the actual int8 operands; real savings
-  depend on the PE's skip granularity, index/metadata cost and load balance.
-- Packed N:M bytes = N int8 values + N·⌈log2 M⌉ index bits per group; dense layers stored as-is.
-- The taped-out RTL decodes 2w+1; these packages need an RTL change (multiply by the stored byte).
+- 4-class mIoU is dominated by class 3, which has **12 labelled pixels in test** and 18 in val.
+- Skip counts are element-level upper bounds, before PE granularity, indexing and load balance.
+- Fine-tune lr (5e-4) and QAT lr (1e-4, from the leaky recipe) were not searched.
+- The taped-out RTL decodes weights as 2w+1; sym127 packages need a datapath change.
+
+## Method
+sym127: per-output-channel symmetric int8, w_eff = w, [-127, 127]. ReLU on every hidden conv; head_out
+and the residual pw before the add stay linear. N:M: groups of M consecutive input channels on the 11
+pointwise convs from stageA.pw to head_out; stem and depthwise dense. Dense ReLU FP32 from scratch (200 ep)
+-> one-shot magnitude prune + FP32 fine-tune (100 ep) -> QAT (100 ep). Driver: `exp03/sparsity_relu_sym127.py`.
+Data: `sparsity_relu_sym127_{recal,eval,runs}.json`.

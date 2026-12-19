@@ -1,0 +1,64 @@
+{
+ "checkpoint": "runs/SC_relu_nm14_qat_s46/logs/KuRALS_CW/kuralsnet_npu_seg/kuralsnet_npu_seg_e100_lr0.0001_s46_0_2026-12-18-16:40:24/results/val_doppler_model.pt",
+ "run": "SC_relu_nm14_qat_s46",
+ "seed": 46,
+ "best_val_epoch": 66,
+ "selection_rule": "best validation mIoU among final seeds 43/44/45 of the frozen configuration; test evaluated once",
+ "qat_float_sim": {
+  "test_miou": 0.6204129224891365,
+  "test_iou_by_class": [
+   0.998740106127531,
+   0.6697247706422018,
+   0.42857142857142855,
+   0.38461538461538464
+  ]
+ },
+ "exact_integer_replay": {
+  "test_miou": 0.6204129224891365,
+  "test_iou_by_class": [
+   0.998740106127531,
+   0.6697247706422018,
+   0.42857142857142855,
+   0.38461538461538464
+  ],
+  "pixel_agreement_with_qat_sim": 1.0
+ },
+ "recorded_by_trainer": {
+  "val_miou": 0.5743210731187188,
+  "test_miou": 0.6284789269041994,
+  "test_iou_by_class": [
+   0.9987993685567965,
+   0.6854460093896714,
+   0.44505494505494503,
+   0.38461538461538464
+  ]
+ },
+ "weight_bytes": 29161,
+ "n_params_conv": 29161,
+ "macs": 4952576,
+ "params": 31139,
+ "peak_activation_bytes": 98304,
+ "npu_check": {
+  "macs": 4952576,
+  "params": 31139,
+  "peak_act_bytes": 98304,
+  "cutpoint": 3,
+  "layers": 23,
+  "buf_size": 32768,
+  "ok": true,
+  "param_bytes": 34432,
+  "buf1": 32768,
+  "buf2": 32768,
+  "buf3": 0
+ },
+ "npu_buffer_required": {
+  "bank_bytes": 32768,
+  "buf1": 32768,
+  "buf2": 32768,
+  "buf3": 0,
+  "checked_against_bytes": 32768,
+  "fits": true
+ },
+ "fp32_reference_tag": "UNRESOLVED (0 candidates for SC_relu_nm14_qat_s46_lr*_s46)",
+ "weights_sha256": "9122e70cf7a203d4b6d135dd4351a59bb83ec0613e40edf9baa70c7de9ca1c88"
+}
